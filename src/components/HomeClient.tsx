@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { ModuleConfigItem } from '@/lib/modules';
 
 export interface ClientUser {
@@ -64,6 +65,7 @@ export default function HomeClient({
   initialUser: ClientUser | null;
   modules: ModuleConfigItem[];
 }) {
+  const router = useRouter();
   const [user, setUser] = useState<ClientUser | null>(initialUser);
   const [searchQuery, setSearchQuery] = useState('');
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
@@ -375,7 +377,11 @@ export default function HomeClient({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveModule(mod);
+                              if (user && mod.v1Status === 'active') {
+                                router.push(mod.route);
+                              } else {
+                                setActiveModule(mod);
+                              }
                             }}
                             className="w-full py-2.5 px-4 rounded-xl bg-white text-brand-700 hover:bg-brand-50 font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
                           >
