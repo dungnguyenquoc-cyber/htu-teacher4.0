@@ -362,6 +362,61 @@ async function main() {
     });
   }
 
+
+  // 11. Seed second Platform Admin account (dung.nguyenquoc@htu.edu.vn / Htu@2026)
+  const secondAdminEmail = 'dung.nguyenquoc@htu.edu.vn';
+  const existingSecond = await prisma.user.findUnique({ where: { email: secondAdminEmail } });
+  if (!existingSecond && adminRole && teacherRole) {
+    const hash2 = await bcrypt.default.hash('Htu@2026', 10);
+    await prisma.user.create({
+      data: {
+        email: secondAdminEmail,
+        passwordHash: hash2,
+        status: 'active',
+        profile: {
+          create: {
+            fullName: 'Nguyễn Quốc Dũng (Admin)',
+            timezone: 'Asia/Ho_Chi_Minh',
+            preferredLanguage: 'vi',
+          },
+        },
+        userRoles: {
+          create: [
+            { roleId: adminRole.id, scopeType: 'platform' },
+            { roleId: teacherRole.id, scopeType: 'platform' },
+          ],
+        },
+      },
+    });
+  }
+
+  // 12. Ensure Gemini Flash model is seeded
+  const geminiProvider = await prisma.aiProvider.findUnique({ where: { code: 'gemini' } });
+  if (geminiProvider) {
+    await prisma.aiProvider.update({
+      where: { id: geminiProvider.id },
+      data: {
+        name: 'Google Gemini',
+        isActive: true,
+        config: { defaultModel: 'gemini-2.5-flash', dailyLimit: 10 },
+      },
+    });
+    const existingModel = await prisma.aiModel.findFirst({
+      where: { providerId: geminiProvider.id, code: 'gemini-2.5-flash' },
+    });
+    if (!existingModel) {
+      await prisma.aiModel.create({
+        data: {
+          providerId: geminiProvider.id,
+          code: 'gemini-2.5-flash',
+          displayName: 'Gemini 2.5 Flash',
+          capabilities: { chat: true, generate: true },
+          isActive: true,
+        },
+      });
+    }
+  }
+
   console.log('Seed completed successfully.');
 }
 
