@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import type { ClientUser } from './HomeClient';
 
 const NAV_ITEMS = [
+  { href: '/tro-ly-chinh-sach', label: 'Chính sách' },
   { href: '/hoi-dap-ai', label: 'Hỏi đáp AI' },
   { href: '/ke-hoach-day-hoc', label: 'Kế hoạch PL III/IV' },
   { href: '/soan-thao-noi-dung', label: 'Câu hỏi & Đề' },
@@ -15,6 +16,7 @@ const NAV_ITEMS = [
 export default function WorkspaceHeader({ user }: { user: ClientUser }) {
   const pathname = usePathname();
   const router = useRouter();
+  const isAdmin = user.roles?.includes('platform_admin');
 
   const handleLogout = async () => {
     await fetch('/api/v1/auth/logout', { method: 'POST' });
@@ -32,7 +34,7 @@ export default function WorkspaceHeader({ user }: { user: ClientUser }) {
                 HT
               </div>
               <span className="font-display font-extrabold text-lg text-slate-900 hidden sm:inline">
-                HT-Tech<span className="text-brand-600">4.0</span>
+                HT-<span className="text-brand-600">EduHub</span>
               </span>
             </Link>
 
@@ -53,6 +55,18 @@ export default function WorkspaceHeader({ user }: { user: ClientUser }) {
                   </Link>
                 );
               })}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                    pathname === '/admin'
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Quản trị
+                </Link>
+              )}
             </nav>
           </div>
 

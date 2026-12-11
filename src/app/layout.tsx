@@ -14,7 +14,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Giáo viên 4.0 | HT-Tech4.0 - Giáo viên làm chủ công nghệ',
+  title: 'HT-EduHub | Kết nối tri thức – Kiến tạo giáo dục số',
   description:
     'Hệ sinh thái trợ lý số toàn diện giúp thầy cô tối ưu hóa công tác soạn giảng, quản lý thời gian và nâng cao hiệu suất chuyên môn trong kỷ nguyên chuyển đổi số.',
 };

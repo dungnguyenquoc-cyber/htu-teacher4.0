@@ -828,3 +828,59 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+
+// =====================================================================
+// M1 & M3 EXTENSIONS: CHINH SACH, MA CHI BAO NLS & AN TOAN MANG
+// =====================================================================
+
+model PolicyDocument {
+  id          String   @id @default(uuid()) @db.Char(36)
+  code        String   @unique @db.VarChar(80)
+  docNumber   String   @map("doc_number") @db.VarChar(120)
+  title       String   @db.VarChar(255)
+  issuer      String   @db.VarChar(150)
+  issuedDate  String?  @map("issued_date") @db.VarChar(50)
+  summary     String   @db.LongText
+  downloadUrl String   @map("download_url") @db.VarChar(500)
+  status      String   @default("published") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("policy_documents")
+}
+
+model DigitalCompetencyIndicator {
+  id          String   @id @default(uuid()) @db.Char(36)
+  code        String   @unique @db.VarChar(50)
+  domain      String   @db.VarChar(255)
+  component   String   @db.VarChar(255)
+  description String   @db.Text
+  level       String   @db.VarChar(100)
+  taskNote    String?  @map("task_note") @db.Text
+  requirement String   @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([domain])
+  @@index([component])
+  @@map("digital_competency_indicators")
+}
+
+model CyberSafetyIndicator {
+  id          String   @id @default(uuid()) @db.Char(36)
+  code        String   @unique @db.VarChar(50)
+  domain      String   @db.VarChar(255)
+  component   String   @db.VarChar(255)
+  description String   @db.Text
+  level       String   @db.VarChar(100)
+  requirement String   @db.Text
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([domain])
+  @@index([component])
+  @@map("cyber_safety_indicators")
+}

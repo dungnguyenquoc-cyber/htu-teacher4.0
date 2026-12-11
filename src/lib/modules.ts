@@ -15,7 +15,7 @@ export const MODULES_CONFIG: ModuleConfigItem[] = [
     shortDesc: 'Tra cứu văn bản, quy chế, thông tư giáo dục mới nhất.',
     route: '/tro-ly-chinh-sach',
     badge: 'Văn bản & Pháp quy',
-    v1Status: 'preview',
+    v1Status: 'active',
     features: [
       'Tra cứu nhanh Thông tư, Nghị định ngành GD&ĐT',
       'Tóm tắt điểm mới quy chế chuyên môn, thi đua',

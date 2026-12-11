@@ -161,6 +161,18 @@ export async function buildPlanDocxBuffer(params: {
         ],
       }),
       new Paragraph({ text: '' }),
+      new Paragraph({ text: '4. Mã chỉ báo Năng lực số / An toàn mạng tích hợp:', heading: HeadingLevel.HEADING_3 }),
+      ...(Array.isArray(content.digitalIndicators) && content.digitalIndicators.length > 0
+        ? content.digitalIndicators.map((ind: unknown) => {
+            const i = (ind && typeof ind === 'object' ? ind : {}) as Record<string, unknown>;
+            return new Paragraph({
+              children: [
+                new TextRun({ text: `[${String(i.code || '')}] `, bold: true }),
+                new TextRun(String(i.requirement || '')),
+              ],
+            });
+          })
+        : [new Paragraph('Chưa chọn mã chỉ báo tích hợp.')]),
       new Paragraph({ text: 'II. THIẾT BỊ DẠY HỌC VÀ HỌC LIỆU', heading: HeadingLevel.HEADING_2 }),
       new Paragraph(String(content.materials || 'Máy chiếu, phiếu học tập, sách giáo khoa.')),
       new Paragraph({ text: '' }),

@@ -42,7 +42,7 @@ async function getOrResetDailyQuota(userId: string) {
         scopeType: 'user',
         scopeId: userId,
         period: 'daily',
-        limitRequests: 50,
+        limitRequests: 10,
         limitTokens: 150000,
         limitCost: 5,
         usedRequests: 0,
@@ -69,7 +69,8 @@ async function getOrResetDailyQuota(userId: string) {
 export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiGenerateResult> {
   const quota = await getOrResetDailyQuota(req.userId);
 
-  if (quota.usedRequests >= quota.limitRequests || quota.usedTokens >= quota.limitTokens) {
+  const dailyLimit = Math.min(quota.limitRequests, 10);
+  if (quota.usedRequests >= dailyLimit || quota.usedTokens >= quota.limitTokens) {
     throw new AiGatewayError(
       429,
       'QUOTA_EXCEEDED',
@@ -88,7 +89,7 @@ export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiG
   });
 
   const geminiKey = process.env.GEMINI_API_KEY;
-  const modelCode = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const modelCode = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   if (!geminiKey) {
     await prisma.aiJob.update({

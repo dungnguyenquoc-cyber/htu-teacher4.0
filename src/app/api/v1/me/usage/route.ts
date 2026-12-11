@@ -11,9 +11,9 @@ export async function GET() {
   });
 
   return apiSuccess({
-    usage: quota ?? {
+    usage: quota ? { ...quota, limitRequests: Math.min(quota.limitRequests, 10) } : {
       period: 'daily',
-      limitRequests: 50,
+      limitRequests: 10,
       limitTokens: 150000,
       usedRequests: 0,
       usedTokens: 0,

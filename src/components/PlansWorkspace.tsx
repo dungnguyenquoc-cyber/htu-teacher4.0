@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import WorkspaceHeader from './WorkspaceHeader';
 import type { ClientUser } from './HomeClient';
 
@@ -27,10 +27,37 @@ interface PlanVersionItem {
   createdAt: string;
 }
 
+interface IndicatorItem {
+  id: string;
+  code: string;
+  domain: string;
+  component: string;
+  description: string;
+  level: string;
+  requirement: string;
+}
+
+interface SelectedIndicator {
+  framework: 'NLS' | 'ATM';
+  code: string;
+  domain: string;
+  component: string;
+  requirement: string;
+}
+
 export default function PlansWorkspace({ user }: { user: ClientUser }) {
   const [plans, setPlans] = useState<PlanItem[]>([]);
   const [selected, setSelected] = useState<PlanItem | null>(null);
   const [versions, setVersions] = useState<PlanVersionItem[]>([]);
+
+  const [nlsList, setNlsList] = useState<IndicatorItem[]>([]);
+  const [atmList, setAtmList] = useState<IndicatorItem[]>([]);
+
+  // Indicator selector state
+  const [framework, setFramework] = useState<'NLS' | 'ATM'>('NLS');
+  const [selectedDomain, setSelectedDomain] = useState('');
+  const [selectedComponent, setSelectedComponent] = useState('');
+  const [chosenIndicators, setChosenIndicators] = useState<SelectedIndicator[]>([]);
 
   const [newTitle, setNewTitle] = useState('');
   const [newTemplate, setNewTemplate] = useState<'PL3_GV' | 'PL4_KHBD'>('PL4_KHBD');
@@ -40,7 +67,10 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
   const [editStatus, setEditStatus] = useState<'draft' | 'published'>('draft');
   const [editSubject, setEditSubject] = useState('');
   const [editGrade, setEditGrade] = useState('');
-  const [editSummaryText, setEditSummaryText] = useState('');
+  const [editMaterials, setEditMaterials] = useState('');
+  const [editRequirements, setEditRequirements] = useState('');
+  const [editRawJson, setEditRawJson] = useState('');
+  const [uploadedTemplateName, setUploadedTemplateName] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [aiTopic, setAiTopic] = useState('');
@@ -55,24 +85,101 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
     }
   };
 
+  const loadIndicators = async () => {
+    const res = await fetch('/api/v1/indicators');
+    if (res.ok) {
+      const data = await res.json();
+      setNlsList(data.nls || []);
+      setAtmList(data.atm || []);
+    }
+  };
+
   const loadPlanDetail = async (id: string) => {
     const res = await fetch(`/api/v1/plans/${id}`);
     if (res.ok) {
       const data = await res.json();
       const p: PlanItem = data.plan;
+      const content = (p.content || {}) as Record<string, unknown>;
+      const obj = (content.objectives && typeof content.objectives === 'object'
+        ? content.objectives
+        : {}) as Record<string, unknown>;
+
       setSelected(p);
       setVersions(data.plan.versions || []);
       setEditTitle(p.title);
       setEditStatus(p.status === 'published' ? 'published' : 'draft');
-      setEditSubject(String(p.content?.subject || ''));
-      setEditGrade(String(p.content?.grade || ''));
-      setEditSummaryText(JSON.stringify(p.content || {}, null, 2));
+      setEditSubject(String(content.subject || ''));
+      setEditGrade(String(content.grade || ''));
+      setEditMaterials(String(content.materials || ''));
+      setEditRequirements(String(obj.knowledge || content.requirements || ''));
+      setChosenIndicators(
+        Array.isArray(content.digitalIndicators)
+          ? (content.digitalIndicators as SelectedIndicator[])
+          : []
+      );
+      setUploadedTemplateName(String(content.uploadedTemplateName || ''));
+      setEditRawJson(JSON.stringify(content, null, 2));
     }
   };
 
   useEffect(() => {
     loadPlans();
+    loadIndicators();
   }, []);
+
+  const currentIndicatorPool = framework === 'NLS' ? nlsList : atmList;
+
+  const domains = useMemo(() => {
+    return Array.from(new Set(currentIndicatorPool.map((i) => i.domain)));
+  }, [currentIndicatorPool]);
+
+  const components = useMemo(() => {
+    return Array.from(
+      new Set(
+        currentIndicatorPool
+          .filter((i) => !selectedDomain || i.domain === selectedDomain)
+          .map((i) => i.component)
+      )
+    );
+  }, [currentIndicatorPool, selectedDomain]);
+
+  const filteredIndicators = useMemo(() => {
+    return currentIndicatorPool.filter(
+      (i) =>
+        (!selectedDomain || i.domain === selectedDomain) &&
+        (!selectedComponent || i.component === selectedComponent)
+    );
+  }, [currentIndicatorPool, selectedDomain, selectedComponent]);
+
+  const toggleIndicator = (ind: IndicatorItem) => {
+    const exists = chosenIndicators.some((c) => c.code === ind.code);
+    if (exists) {
+      setChosenIndicators((prev) => prev.filter((c) => c.code !== ind.code));
+    } else {
+      setChosenIndicators((prev) => [
+        ...prev,
+        {
+          framework,
+          code: ind.code,
+          domain: ind.domain,
+          component: ind.component,
+          requirement: ind.requirement,
+        },
+      ]);
+    }
+  };
+
+  const handleTemplateUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadedTemplateName(file.name);
+    if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
+      const text = await file.text();
+      setEditRequirements((prev) => (prev ? prev + '\n' + text.slice(0, 800) : text.slice(0, 800)));
+    }
+    setNotice(`Đã tải lên mẫu tham khảo: ${file.name}`);
+    e.target.value = '';
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,21 +194,24 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
             department: 'Tổ chuyên môn ...',
             teacherName: user.fullName,
             subject: 'Tin học',
-            grade: 'Khối 8',
+            grade: 'Khối 10',
             schoolYear: '2026-2027',
+            materials: 'Máy tính, máy chiếu',
+            digitalIndicators: [],
             items: [{ lessonTitle: 'Bài 1: Mở đầu', periods: 2, week: 'Tuần 1', equipment: 'Máy chiếu' }],
           }
         : {
             lessonTitle: newTitle.trim(),
             subject: 'Tin học',
-            grade: '8',
+            grade: '10',
             durationPeriods: 2,
             materials: 'SGK, máy chiếu, phiếu học tập',
             objectives: {
-              knowledge: 'Nêu được khái niệm cơ bản của bài học.',
-              competencies: 'Vận dụng giải quyết vấn đề thực tiễn.',
+              knowledge: 'Nêu được kiến thức trọng tâm của bài học.',
+              competencies: 'Vận dụng kiến thức và năng lực số vào thực tiễn.',
               qualities: 'Chăm chỉ, trách nhiệm.',
             },
+            digitalIndicators: [],
             activities: [
               { name: 'Hoạt động 1: Khởi động', goal: 'Tạo hứng thú', process: 'Đặt câu hỏi gợi mở', product: 'Câu trả lời của HS' },
               { name: 'Hoạt động 2: Hình thành kiến thức', goal: 'Tiếp thu kiến thức mới', process: 'Thảo luận nhóm', product: 'Phiếu học tập' },
@@ -136,11 +246,24 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
     setSaving(true);
     setNotice('');
     try {
-      let parsedContent = JSON.parse(editSummaryText);
-      parsedContent = {
-        ...parsedContent,
-        subject: editSubject || parsedContent.subject,
-        grade: editGrade || parsedContent.grade,
+      const baseContent = JSON.parse(editRawJson || '{}');
+      const existingObj =
+        baseContent.objectives && typeof baseContent.objectives === 'object'
+          ? baseContent.objectives
+          : {};
+
+      const mergedContent = {
+        ...baseContent,
+        lessonTitle: editTitle,
+        subject: editSubject,
+        grade: editGrade,
+        materials: editMaterials,
+        uploadedTemplateName: uploadedTemplateName || undefined,
+        digitalIndicators: chosenIndicators,
+        objectives: {
+          ...existingObj,
+          knowledge: editRequirements,
+        },
       };
 
       const res = await fetch(`/api/v1/plans/${selected.id}`, {
@@ -149,7 +272,7 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
         body: JSON.stringify({
           title: editTitle,
           status: editStatus,
-          content: parsedContent,
+          content: mergedContent,
         }),
       });
 
@@ -162,7 +285,7 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
         setNotice(err.message || 'Lỗi khi lưu.');
       }
     } catch {
-      setNotice('Nội dung JSON chưa hợp lệ, vui lòng kiểm tra lại.');
+      setNotice('Nội dung cấu trúc JSON chưa hợp lệ, vui lòng kiểm tra lại.');
     } finally {
       setSaving(false);
     }
@@ -178,7 +301,7 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
       body: JSON.stringify({
         topic: aiTopic || editTitle,
         subject: editSubject || 'Tin học',
-        grade: editGrade || '8',
+        grade: editGrade || '10',
       }),
     });
     setAiRunning(false);
@@ -270,16 +393,20 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
           </div>
         </div>
 
-        {/* Right: Editor & Export */}
+        {/* Right: Structured Editor + NLS/ATM Selector */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6">
           {selected ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
                   <span className="text-xs font-semibold text-brand-700">{selected.templateVersion.template.name}</span>
                   <h2 className="font-display font-bold text-xl text-slate-900">{selected.title}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <label className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer">
+                    Tải lên mẫu (.docx/.txt)
+                    <input type="file" accept=".docx,.doc,.txt,.md" className="hidden" onChange={handleTemplateUpload} />
+                  </label>
                   <button
                     onClick={handleExportDocx}
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
@@ -296,15 +423,22 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
                 </div>
               </div>
 
+              {uploadedTemplateName && (
+                <div className="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                  Mẫu đính kèm: <strong>{uploadedTemplateName}</strong>
+                </div>
+              )}
+
               {notice && (
                 <div className="px-4 py-2.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 text-xs">
                   {notice}
                 </div>
               )}
 
+              {/* Basic Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Tiêu đề</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Tên bài dạy / Kế hoạch</label>
                   <input
                     type="text"
                     value={editTitle}
@@ -322,6 +456,28 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
                   />
                 </div>
                 <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Khối lớp</label>
+                  <input
+                    type="text"
+                    value={editGrade}
+                    onChange={(e) => setEditGrade(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Thiết bị dạy học & Học liệu</label>
+                  <input
+                    type="text"
+                    value={editMaterials}
+                    onChange={(e) => setEditMaterials(e.target.value)}
+                    placeholder="VD: Máy chiếu, phòng máy tính, phiếu học tập..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">Trạng thái</label>
                   <select
                     value={editStatus}
@@ -334,13 +490,140 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Yêu cầu cần đạt (Kiến thức / Mục tiêu chính)</label>
+                <textarea
+                  rows={3}
+                  value={editRequirements}
+                  onChange={(e) => setEditRequirements(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+
+              {/* NLS & Cyber Safety Indicator Picker */}
+              <div className="rounded-2xl border border-brand-200 bg-brand-50/40 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display font-bold text-sm text-brand-900">
+                    Tích hợp Mã chỉ báo Năng lực số (CV 3456) & An toàn mạng
+                  </h3>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFramework('NLS');
+                        setSelectedDomain('');
+                        setSelectedComponent('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                        framework === 'NLS' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      Năng lực số ({nlsList.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFramework('ATM');
+                        setSelectedDomain('');
+                        setSelectedComponent('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                        framework === 'ATM' ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      An toàn mạng ({atmList.length})
+                    </button>
+                  </div>
+                </div>
+
+                {/* Cascading Dropdowns: Miền năng lực -> Năng lực thành phần */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <select
+                    value={selectedDomain}
+                    onChange={(e) => {
+                      setSelectedDomain(e.target.value);
+                      setSelectedComponent('');
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                  >
+                    <option value="">-- Chọn Miền năng lực --</option>
+                    {domains.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={selectedComponent}
+                    onChange={(e) => setSelectedComponent(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs"
+                  >
+                    <option value="">-- Chọn Năng lực thành phần --</option>
+                    {components.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Matching Indicators */}
+                <div className="max-h-44 overflow-y-auto space-y-1.5 bg-white rounded-xl border border-slate-200 p-2.5">
+                  {filteredIndicators.map((ind) => {
+                    const checked = chosenIndicators.some((c) => c.code === ind.code);
+                    return (
+                      <label
+                        key={ind.id}
+                        className="flex items-start gap-2 p-1.5 rounded-lg hover:bg-brand-50/60 cursor-pointer text-xs"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleIndicator(ind)}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          <strong className="text-brand-700">{ind.code}</strong> ({ind.level}): {ind.requirement}
+                        </span>
+                      </label>
+                    );
+                  })}
+                  {filteredIndicators.length === 0 && (
+                    <p className="text-xs text-slate-400 text-center py-3">Không có mã chỉ báo phù hợp.</p>
+                  )}
+                </div>
+
+                {/* Selected Chips */}
+                {chosenIndicators.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-xs font-semibold text-slate-700">
+                      Đã chọn ({chosenIndicators.length} mã):
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {chosenIndicators.map((c) => (
+                        <span
+                          key={c.code}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-brand-200 text-xs text-slate-700"
+                        >
+                          <strong className="text-brand-700">{c.code}</strong>
+                          <button
+                            type="button"
+                            onClick={() => setChosenIndicators((prev) => prev.filter((x) => x.code !== c.code))}
+                            className="text-slate-400 hover:text-red-600"
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* AI Draft Box */}
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={aiTopic}
                   onChange={(e) => setAiTopic(e.target.value)}
-                  placeholder="Nhập chủ đề để AI gợi ý nội dung..."
+                  placeholder="Nhập chủ đề để AI gợi ý giáo án chi tiết..."
                   className="flex-grow px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm"
                 />
                 <button
@@ -353,17 +636,17 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
                 </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Nội dung cấu trúc (JSON Schema của {selected.templateVersion.template.code})
-                </label>
+              <details className="text-xs text-slate-600">
+                <summary className="cursor-pointer font-semibold text-slate-700 mb-2">
+                  Xem / Chỉnh sửa cấu trúc JSON chi tiết ({selected.templateVersion.template.code})
+                </summary>
                 <textarea
-                  rows={12}
-                  value={editSummaryText}
-                  onChange={(e) => setEditSummaryText(e.target.value)}
+                  rows={8}
+                  value={editRawJson}
+                  onChange={(e) => setEditRawJson(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs"
                 />
-              </div>
+              </details>
 
               <div>
                 <h4 className="text-xs font-bold text-slate-700 mb-2">Lịch sử phiên bản</h4>
