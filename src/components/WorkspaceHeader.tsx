@@ -7,6 +7,7 @@ import type { ClientUser } from './HomeClient';
 
 const NAV_ITEMS = [
   { href: '/tro-ly-chinh-sach', label: 'Chính sách' },
+  { href: '/ky-thuat-prompt', label: 'Kỹ thuật Prompt' },
   { href: '/hoi-dap-ai', label: 'Hỏi đáp AI' },
   { href: '/ke-hoach-day-hoc', label: 'Kế hoạch PL III/IV' },
   { href: '/soan-thao-noi-dung', label: 'Câu hỏi & Đề' },

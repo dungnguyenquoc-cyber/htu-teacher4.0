@@ -61,6 +61,14 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
 
   const [newTitle, setNewTitle] = useState('');
   const [newTemplate, setNewTemplate] = useState<'PL3_GV' | 'PL4_KHBD'>('PL4_KHBD');
+  const [newSubject, setNewSubject] = useState('Tin học');
+  const [newGrade, setNewGrade] = useState('10');
+  const [newPeriods, setNewPeriods] = useState(2);
+  const [newMaterials, setNewMaterials] = useState('SGK, máy chiếu, phiếu học tập');
+  const [newRequirements, setNewRequirements] = useState('');
+  const [newTemplateFile, setNewTemplateFile] = useState('');
+  const [newIndicators, setNewIndicators] = useState<SelectedIndicator[]>([]);
+  const [showNewIndPicker, setShowNewIndPicker] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const [editTitle, setEditTitle] = useState('');
@@ -181,6 +189,29 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
     e.target.value = '';
   };
 
+  const handleNewTemplateUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNewTemplateFile(file.name);
+    if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
+      const text = await file.text();
+      setNewRequirements((prev) => (prev ? prev + '\n' + text.slice(0, 600) : text.slice(0, 600)));
+    }
+    e.target.value = '';
+  };
+
+  const toggleNewIndicator = (ind: IndicatorItem) => {
+    const exists = newIndicators.some((c) => c.code === ind.code);
+    if (exists) {
+      setNewIndicators((prev) => prev.filter((c) => c.code !== ind.code));
+    } else {
+      setNewIndicators((prev) => [
+        ...prev,
+        { framework, code: ind.code, domain: ind.domain, component: ind.component, requirement: ind.requirement },
+      ]);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || creating) return;
@@ -193,25 +224,27 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
             schoolName: 'Trường THCS/THPT ...',
             department: 'Tổ chuyên môn ...',
             teacherName: user.fullName,
-            subject: 'Tin học',
-            grade: 'Khối 10',
+            subject: newSubject || 'Tin học',
+            grade: newGrade || 'Khối 10',
             schoolYear: '2026-2027',
-            materials: 'Máy tính, máy chiếu',
-            digitalIndicators: [],
-            items: [{ lessonTitle: 'Bài 1: Mở đầu', periods: 2, week: 'Tuần 1', equipment: 'Máy chiếu' }],
+            materials: newMaterials,
+            uploadedTemplateName: newTemplateFile || undefined,
+            digitalIndicators: newIndicators,
+            items: [{ lessonTitle: newTitle.trim(), periods: newPeriods, week: 'Tuần 1', equipment: newMaterials }],
           }
         : {
             lessonTitle: newTitle.trim(),
-            subject: 'Tin học',
-            grade: '10',
-            durationPeriods: 2,
-            materials: 'SGK, máy chiếu, phiếu học tập',
+            subject: newSubject || 'Tin học',
+            grade: newGrade || '10',
+            durationPeriods: newPeriods,
+            materials: newMaterials,
+            uploadedTemplateName: newTemplateFile || undefined,
             objectives: {
-              knowledge: 'Nêu được kiến thức trọng tâm của bài học.',
+              knowledge: newRequirements || 'Nêu được kiến thức trọng tâm của bài học.',
               competencies: 'Vận dụng kiến thức và năng lực số vào thực tiễn.',
               qualities: 'Chăm chỉ, trách nhiệm.',
             },
-            digitalIndicators: [],
+            digitalIndicators: newIndicators,
             activities: [
               { name: 'Hoạt động 1: Khởi động', goal: 'Tạo hứng thú', process: 'Đặt câu hỏi gợi mở', product: 'Câu trả lời của HS' },
               { name: 'Hoạt động 2: Hình thành kiến thức', goal: 'Tiếp thu kiến thức mới', process: 'Thảo luận nhóm', product: 'Phiếu học tập' },
@@ -355,6 +388,78 @@ export default function PlansWorkspace({ user }: { user: ClientUser }) {
               placeholder="Tên bài dạy hoặc kế hoạch..."
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
             />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={newSubject}
+                onChange={(e) => setNewSubject(e.target.value)}
+                placeholder="Môn học"
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs"
+              />
+              <input
+                type="text"
+                value={newGrade}
+                onChange={(e) => setNewGrade(e.target.value)}
+                placeholder="Khối lớp"
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs"
+              />
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={newPeriods}
+                onChange={(e) => setNewPeriods(Number(e.target.value))}
+                placeholder="Số tiết"
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <input
+              type="text"
+              value={newMaterials}
+              onChange={(e) => setNewMaterials(e.target.value)}
+              placeholder="Thiết bị dạy học & Học liệu..."
+              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={newRequirements}
+              onChange={(e) => setNewRequirements(e.target.value)}
+              placeholder="Yêu cầu cần đạt..."
+              className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                {newTemplateFile ? `Mẫu: ${newTemplateFile}` : 'Tải tập tin mẫu'}
+                <input type="file" accept=".docx,.doc,.txt,.md" className="hidden" onChange={handleNewTemplateUpload} />
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowNewIndPicker((v) => !v)}
+                className="px-3 py-1.5 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold"
+              >
+                Chọn mã chỉ báo ({newIndicators.length})
+              </button>
+            </div>
+            {showNewIndPicker && (
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex gap-1.5">
+                  <button type="button" onClick={() => { setFramework('NLS'); setSelectedDomain(''); }} className={`px-2 py-1 rounded text-[11px] font-semibold ${framework === 'NLS' ? 'bg-brand-600 text-white' : 'bg-white border'}`}>NLS</button>
+                  <button type="button" onClick={() => { setFramework('ATM'); setSelectedDomain(''); }} className={`px-2 py-1 rounded text-[11px] font-semibold ${framework === 'ATM' ? 'bg-brand-600 text-white' : 'bg-white border'}`}>An toàn mạng</button>
+                </div>
+                <select value={selectedDomain} onChange={(e) => setSelectedDomain(e.target.value)} className="w-full px-2 py-1 rounded bg-white border border-slate-200 text-[11px]">
+                  <option value="">-- Miền năng lực --</option>
+                  {domains.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <div className="max-h-32 overflow-y-auto space-y-1">
+                  {filteredIndicators.map((ind) => (
+                    <label key={ind.id} className="flex items-start gap-1.5 text-[11px] cursor-pointer">
+                      <input type="checkbox" checked={newIndicators.some((c) => c.code === ind.code)} onChange={() => toggleNewIndicator(ind)} className="mt-0.5" />
+                      <span><strong>{ind.code}</strong>: {ind.requirement}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
             <button
               type="submit"
               disabled={creating}

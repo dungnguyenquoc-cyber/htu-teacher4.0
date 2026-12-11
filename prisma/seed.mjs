@@ -290,39 +290,75 @@ async function main() {
     }
   }
 
-  // 9. Cyber Safety Indicators (An toan mang)
+  // 9. Cyber Safety Indicators (Khung noi dung giao duc An toan mang - CV 6206/BGDDT-GDPT)
+  await prisma.cyberSafetyIndicator.deleteMany({
+    where: { code: { in: ['ATM.4.1a', 'ATM.4.1b', 'ATM.4.2a', 'ATM.4.3a'] } },
+  });
+
   const cyberSafetySeed = [
     {
-      code: 'ATM.4.1a',
-      domain: '1. Bảo vệ thiết bị và tài khoản cá nhân',
-      component: '1.1. Bảo mật mật khẩu & xác thực',
-      description: 'Thiết lập mật khẩu mạnh, xác thực hai yếu tố (2FA) và bảo vệ tài khoản số.',
-      level: 'Cơ bản - Nâng cao',
-      requirement: 'Biết tạo mật khẩu mạnh, không dùng chung mật khẩu và bật xác thực hai lớp cho tài khoản học tập.',
+      code: 'ATM1',
+      domain: 'ATM1. Khai thác, đánh giá thông tin số và nhận diện rủi ro thông tin',
+      component: 'Kiểm chứng nguồn tin & nhận diện lừa đảo',
+      description: 'Tìm kiếm, đánh giá, kiểm chứng nguồn tin; nhận diện tin giả, quảng cáo trá hình, thao túng cảm xúc, link lạ, mã QR giả, tin nhắn trúng thưởng, giả danh, lừa đảo trực tuyến.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Tìm kiếm, đánh giá, kiểm chứng nguồn tin; nhận diện tin giả, quảng cáo trá hình, thao túng cảm xúc, link lạ, mã QR giả, tin nhắn trúng thưởng, giả danh, lừa đảo trực tuyến.',
     },
     {
-      code: 'ATM.4.1b',
-      domain: '1. Bảo vệ thiết bị và tài khoản cá nhân',
-      component: '1.2. Phòng chống mã độc & lừa đảo',
-      description: 'Nhận diện liên kết giả mạo (phishing), phần mềm độc hại và cảnh báo an toàn.',
-      level: 'Cơ bản - Nâng cao',
-      requirement: 'Phân biệt được đường link, email, tin nhắn giả mạo và không cài đặt phần mềm không rõ nguồn gốc.',
+      code: 'ATM2',
+      domain: 'ATM2. Giao tiếp, hợp tác, ứng xử và công dân số',
+      component: 'Ứng xử văn minh & phòng tránh rủi ro giao tiếp',
+      description: 'Giao tiếp, hợp tác văn minh trên môi trường số; nhận diện tin giả, thao túng cảm xúc, giả danh, lừa đảo trực tuyến và thực hành công dân số có trách nhiệm.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Giao tiếp, hợp tác văn minh, an toàn trên môi trường số; nhận diện thao túng cảm xúc, giả danh và hành vi lừa đảo khi tương tác trực tuyến.',
     },
     {
-      code: 'ATM.4.2a',
-      domain: '2. Bảo vệ dữ liệu cá nhân & quyền riêng tư',
-      component: '2.1. An toàn thông tin định danh',
-      description: 'Kiểm soát việc chia sẻ thông tin cá nhân, hình ảnh và dữ liệu nhạy cảm trên mạng.',
-      level: 'Cơ bản - Nâng cao',
-      requirement: 'Không công khai số điện thoại, địa chỉ, CCCD hoặc thông tin riêng tư của bản thân và người khác lên mạng xã hội.',
+      code: 'ATM3',
+      domain: 'ATM3. Quản lý danh tính số, dữ liệu cá nhân và quyền riêng tư',
+      component: 'Bảo vệ dữ liệu cá nhân & quyền riêng tư',
+      description: 'Nhận biết dữ liệu cá nhân, dữ liệu nhạy cảm; quản lý hồ sơ, hình ảnh, dấu vết số; xin phép trước khi chia sẻ hình ảnh, thông tin của người khác; kiểm soát quyền truy cập ứng dụng.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Nhận biết dữ liệu cá nhân, dữ liệu nhạy cảm; quản lý hồ sơ, hình ảnh, dấu vết số; xin phép trước khi chia sẻ thông tin người khác; kiểm soát quyền truy cập ứng dụng.',
     },
     {
-      code: 'ATM.4.3a',
-      domain: '3. Ứng xử an toàn & phòng chống bắt nạt mạng',
-      component: '3.1. Nhận diện & ứng phó rủi ro mạng',
-      description: 'Nhận biết hành vi bắt nạt trực tuyến, tin giả và biết cách báo cáo, tìm kiếm hỗ trợ.',
-      level: 'Cơ bản - Nâng cao',
-      requirement: 'Biết chặn, lưu bằng chứng, báo cáo nội dung xấu độc hoặc hành vi bắt nạt qua mạng cho giáo viên/người lớn.',
+      code: 'ATM4',
+      domain: 'ATM4. An toàn thiết bị, tài khoản và ứng phó sự cố',
+      component: 'Bảo mật tài khoản & xử lý sự cố mạng',
+      description: 'Mật khẩu mạnh, xác thực nhiều lớp, cập nhật phần mềm, nhận diện mã độc, bảo vệ thiết bị dùng chung; lưu bằng chứng, chặn, báo cáo, tìm kiếm hỗ trợ khi bị lừa đảo, chiếm tài khoản, quấy rối, phát tán thông tin.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Thiết lập mật khẩu mạnh, xác thực nhiều lớp, cập nhật phần mềm, nhận diện mã độc, bảo vệ thiết bị dùng chung; lưu bằng chứng, chặn, báo cáo và tìm hỗ trợ khi gặp sự cố.',
+    },
+    {
+      code: 'ATM5',
+      domain: 'ATM5. Sức khỏe số, an sinh số và cân bằng đời sống số',
+      component: 'Sức khỏe thể chất, tinh thần & thói quen số',
+      description: 'Quản lý thời gian sử dụng thiết bị, giấc ngủ, thị lực, tư thế, vận động, cảm xúc, áp lực mạng xã hội, lệ thuộc trò chơi trực tuyến, mạng xã hội và hình thành thói quen số lành mạnh.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Quản lý thời gian sử dụng thiết bị, bảo vệ giấc ngủ, thị lực, tư thế, cảm xúc; phòng tránh lệ thuộc mạng xã hội/trò chơi trực tuyến và xây dựng thói quen số lành mạnh.',
+    },
+    {
+      code: 'ATM6',
+      domain: 'ATM6. Sáng tạo nội dung số, bản quyền và trách nhiệm số',
+      component: 'Tôn trọng bản quyền & trách nhiệm pháp lý',
+      description: 'Không sao chép, không phát tán nội dung vi phạm pháp luật hoặc gây tổn hại đến bản thân và người khác.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Không sao chép trái phép, không phát tán nội dung vi phạm pháp luật hoặc gây tổn hại đến bản thân và người khác khi sáng tạo, chia sẻ nội dung số.',
+    },
+    {
+      code: 'ATM7',
+      domain: 'ATM7. Sử dụng AI an toàn khi học tập và sinh hoạt',
+      component: 'Đạo đức, kiểm chứng & bảo mật khi dùng AI',
+      description: 'Hiểu được AI có thể sai, thiên lệch hoặc tạo nội dung giả mạo; không cung cấp dữ liệu cá nhân/dữ liệu học sinh vào công cụ AI khi chưa được phép; sử dụng AI minh bạch, trung thực, có đạo đức, có kiểm chứng, không phụ thuộc và không dùng AI để gian lận hoặc gây hại.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Nhận biết AI có thể sai/thiên lệch; không đưa dữ liệu cá nhân/học sinh vào AI khi chưa được phép; sử dụng AI minh bạch, có kiểm chứng, có đạo đức và không gian lận.',
+    },
+    {
+      code: 'ATM8',
+      domain: 'ATM8. Tìm kiếm hỗ trợ, phục hồi và đóng góp cộng đồng số',
+      component: 'Hỗ trợ cộng đồng & môi trường số nhân văn',
+      description: 'Biết cung cấp thông tin với người tin cậy, giáo viên, cán bộ tư vấn, tổng đài hoặc cơ quan chức năng; biết hỗ trợ bạn bè đúng cách; góp phần xây dựng môi trường số tích cực, nhân văn trong lớp học và nhà trường, gia đình và xã hội.',
+      level: 'CV 6206/BGDĐT-GDPT',
+      requirement: 'Biết liên hệ người tin cậy, giáo viên, tổng đài/cơ quan chức năng khi cần hỗ trợ; hỗ trợ bạn bè đúng cách và góp phần xây dựng môi trường số tích cực, nhân văn.',
     },
   ];
 
@@ -331,6 +367,53 @@ async function main() {
       where: { code: cs.code },
       update: cs,
       create: { ...cs, isActive: true },
+    });
+  }
+
+  // 9b. Policy CV 6206 (An toan mang)
+  await prisma.policyDocument.upsert({
+    where: { code: 'CV_6206_2026' },
+    update: {
+      docNumber: '6206/BGDĐT-GDPT',
+      title: 'Khung nội dung giáo dục An toàn mạng toàn diện (ATM1–ATM8)',
+      issuer: 'Bộ Giáo dục và Đào tạo',
+      issuedDate: '14/09/2026',
+      downloadUrl: '/policies/khung-chi-so-atm-2026.pdf',
+      status: 'published',
+    },
+    create: {
+      code: 'CV_6206_2026',
+      docNumber: '6206/BGDĐT-GDPT',
+      title: 'Khung nội dung giáo dục An toàn mạng toàn diện (ATM1–ATM8)',
+      issuer: 'Bộ Giáo dục và Đào tạo',
+      issuedDate: '14/09/2026',
+      downloadUrl: '/policies/khung-chi-so-atm-2026.pdf',
+      status: 'published',
+      summary: 'Khung nội dung giáo dục An toàn mạng toàn diện gồm 8 nhóm chỉ số cốt lõi (ATM1 đến ATM8): từ khai thác/đánh giá thông tin, giao tiếp ứng xử, bảo vệ dữ liệu cá nhân, an toàn thiết bị/tài khoản, sức khỏe số, bản quyền, sử dụng AI an toàn đến tìm kiếm hỗ trợ và đóng góp cộng đồng số.',
+    },
+  });
+
+  // 9c. Sample TC (THCS L6-L9) NLS Indicators from CV 3456
+  const tcNlsSeed = [
+    { code: '1.1.TC1a', domain: '1. Khai thác dữ liệu và thông tin', component: '1.1. Duyệt, tìm kiếm và lọc dữ liệu, thông tin và nội dung số', description: 'Xác định nhu cầu thông tin và tìm kiếm cơ bản.', level: 'L6-L7 (TC1)', requirement: 'a. Giải thích được nhu cầu thông tin.' },
+    { code: '1.1.TC1b', domain: '1. Khai thác dữ liệu và thông tin', component: '1.1. Duyệt, tìm kiếm và lọc dữ liệu, thông tin và nội dung số', description: 'Thực hiện tìm kiếm dữ liệu theo quy trình.', level: 'L6-L7 (TC1)', requirement: 'b. Thực hiện được rõ ràng và theo quy trình các tìm kiếm để tìm dữ liệu, thông tin và nội dung trong môi trường số.' },
+    { code: '1.1.TC2a', domain: '1. Khai thác dữ liệu và thông tin', component: '1.1. Duyệt, tìm kiếm và lọc dữ liệu, thông tin và nội dung số', description: 'Minh họa nhu cầu thông tin.', level: 'L8-L9 (TC2)', requirement: 'a. Minh họa được nhu cầu thông tin.' },
+    { code: '1.2.TC1a', domain: '1. Khai thác dữ liệu và thông tin', component: '1.2. Đánh giá dữ liệu, thông tin và nội dung số', description: 'Đánh giá độ tin cậy nguồn tin.', level: 'L6-L7 (TC1)', requirement: 'a. Thực hiện phân tích, so sánh, đánh giá được độ tin cậy và độ chính xác của các nguồn dữ liệu, thông tin và nội dung số.' },
+    { code: '2.1.TC1a', domain: '2. Giao tiếp và Hợp tác', component: '2.1. Tương tác thông qua công nghệ số', description: 'Tương tác qua công nghệ số.', level: 'L6-L7 (TC1)', requirement: 'a. Thực hiện được các tương tác được xác định rõ ràng và thường xuyên với các công nghệ số.' },
+    { code: '2.4.TC1a', domain: '2. Giao tiếp và Hợp tác', component: '2.4. Hợp tác thông qua công nghệ số', description: 'Hợp tác qua công cụ số.', level: 'L6-L7 (TC1)', requirement: 'a. Lựa chọn được các công cụ và công nghệ số được xác định rõ ràng cho các quá trình hợp tác.' },
+    { code: '3.1.TC1a', domain: '3. Sáng tạo nội dung số', component: '3.1 Phát triển nội dung số', description: 'Tạo và chỉnh sửa nội dung số.', level: 'L6-L7 (TC1)', requirement: 'a. Chỉ ra được cách tạo và chỉnh sửa nội dung bằng những định dạng phổ biến.' },
+    { code: '4.1.TC1a', domain: '4. An toàn', component: '4.1. Bảo vệ thiết bị', description: 'Bảo vệ thiết bị và nội dung số.', level: 'L6-L7 (TC1)', requirement: 'a. Chỉ ra được những cách thức cơ bản để bảo vệ thiết bị và nội dung số.' },
+    { code: '4.2.TC1a', domain: '4. An toàn', component: '4.2 Bảo vệ dữ liệu cá nhân và quyền riêng tư', description: 'Bảo vệ dữ liệu cá nhân.', level: 'L6-L7 (TC1)', requirement: 'a. Giải thích được các cách thức cơ bản để bảo vệ dữ liệu cá nhân và quyền riêng tư trong môi trường số.' },
+    { code: '5.1.TC1a', domain: '5. Giải quyết vấn đề', component: '5.1. Giải quyết các vấn đề kỹ thuật', description: 'Xử lý sự cố kỹ thuật cơ bản.', level: 'L6-L7 (TC1)', requirement: 'a. Chỉ ra được các vấn đề kỹ thuật thông thường khi vận hành thiết bị và sử dụng môi trường số.' },
+    { code: '6.1.TC1a', domain: '6. Ứng dụng trí tuệ nhân tạo', component: '6.1 Hiểu biết về trí tuệ nhân tạo', description: 'Nguyên tắc hoạt động cơ bản của AI.', level: 'L6-L7 (TC1)', requirement: 'a. Giải thích được nguyên tắc hoạt động cơ bản của AI.' },
+    { code: '6.2.TC1c', domain: '6. Ứng dụng trí tuệ nhân tạo', component: '6.2 Sử dụng trí tuệ nhân tạo', description: 'Đạo đức và bảo mật khi dùng AI.', level: 'L6-L7 (TC1)', requirement: 'c. Xem xét các khía cạnh đạo đức khi sử dụng AI, bảo đảm không vi phạm quyền riêng tư và bảo mật dữ liệu.' },
+  ];
+
+  for (const tc of tcNlsSeed) {
+    await prisma.digitalCompetencyIndicator.upsert({
+      where: { code: tc.code },
+      update: tc,
+      create: { ...tc, isActive: true },
     });
   }
 

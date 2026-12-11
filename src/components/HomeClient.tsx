@@ -166,7 +166,7 @@ export default function HomeClient({
   };
 
   const handleOpenModule = (mod: ModuleConfigItem) => {
-    if (mod.id === 'policy-assistant') {
+    if (mod.id === 'policy-assistant' || mod.id === 'prompt-guide') {
       router.push(mod.route);
       return;
     }
