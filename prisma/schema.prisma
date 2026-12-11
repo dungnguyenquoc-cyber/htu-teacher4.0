@@ -841,13 +841,48 @@ model PolicyDocument {
   title       String   @db.VarChar(255)
   issuer      String   @db.VarChar(150)
   issuedDate  String?  @map("issued_date") @db.VarChar(50)
+  workGroups  Json?    @map("work_groups")
+  badgeColor  String   @default("blue") @map("badge_color") @db.VarChar(30)
   summary     String   @db.LongText
+  summaryJson Json?    @map("summary_json")
   downloadUrl String   @map("download_url") @db.VarChar(500)
+  fileData    Bytes?   @map("file_data") @db.LongBlob
   status      String   @default("published") @db.VarChar(20)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  checklists UserPolicyChecklist[]
+
   @@map("policy_documents")
+}
+
+model UserPolicyChecklist {
+  id           String   @id @default(uuid()) @db.Char(36)
+  userId       String   @map("user_id") @db.Char(36)
+  policyId     String   @map("policy_id") @db.Char(36)
+  checkedItems Json     @map("checked_items")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  policy PolicyDocument @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, policyId])
+  @@map("user_policy_checklists")
+}
+
+model PromptSample {
+  id            String   @id @default(uuid()) @db.Char(36)
+  title         String   @db.VarChar(200)
+  category      String   @db.VarChar(100)
+  shortDesc     String?  @map("short_desc") @db.Text
+  promptContent String   @map("prompt_content") @db.LongText
+  exampleOutput String?  @map("example_output") @db.LongText
+  sortOrder     Int      @default(0) @map("sort_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("prompt_samples")
 }
 
 model DigitalCompetencyIndicator {

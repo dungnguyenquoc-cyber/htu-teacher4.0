@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ClientUser } from './HomeClient';
+import AdminPolicyManager from './AdminPolicyManager';
+import AdminPromptManager from './AdminPromptManager';
 
 type MenuKey =
   | 'dashboard'
@@ -742,16 +744,19 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
 
           {/* 8. TEMPLATES & PROMPTS */}
           {activeMenu === 'templates' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-              <h1 className="font-display font-bold text-lg text-slate-900">Mẫu biểu (PL III / PL IV) & Prompt</h1>
-              <div className="space-y-3">
-                {templatesData.planTemplates.map((t) => (
-                  <div key={t.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="font-bold text-sm text-slate-900">{t.name} (<code>{t.code}</code>)</div>
-                    <div className="text-xs text-slate-500">{t.legalBasis} · {t.versions?.length || 0} phiên bản</div>
-                  </div>
-                ))}
+            <div className="space-y-5">
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h1 className="font-display font-bold text-lg text-slate-900">Biểu mẫu Kế hoạch dạy học (PL III / PL IV)</h1>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {templatesData.planTemplates.map((t) => (
+                    <div key={t.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="font-bold text-sm text-slate-900">{t.name} (<code>{t.code}</code>)</div>
+                      <div className="text-xs text-slate-500">{t.legalBasis} · {t.versions?.length || 0} phiên bản</div>
+                    </div>
+                  ))}
+                </div>
               </div>
+              <AdminPromptManager onNotify={notify} />
             </div>
           )}
 
@@ -765,30 +770,11 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
               </div>
 
               {catTab === 'policies' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                  <form onSubmit={addPolicy} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                    <h2 className="font-bold text-sm">Thêm chính sách</h2>
-                    <input required value={pCode} onChange={(e) => setPCode(e.target.value)} placeholder="Mã (VD: CV_3456)" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <input required value={pNum} onChange={(e) => setPNum(e.target.value)} placeholder="Số hiệu" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <input required value={pTitle} onChange={(e) => setPTitle(e.target.value)} placeholder="Tiêu đề" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <input required value={pIssuer} onChange={(e) => setPIssuer(e.target.value)} placeholder="Cơ quan ban hành" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <input value={pDate} onChange={(e) => setPDate(e.target.value)} placeholder="Ngày ban hành" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <input required value={pUrl} onChange={(e) => setPUrl(e.target.value)} placeholder="URL tải file" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <textarea required rows={3} value={pSummary} onChange={(e) => setPSummary(e.target.value)} placeholder="Tóm tắt nội dung" className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
-                    <button type="submit" className="w-full py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold">+ Thêm chính sách</button>
-                  </form>
-                  <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 space-y-2 max-h-[460px] overflow-y-auto">
-                    {policies.map((p) => (
-                      <div key={p.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between gap-2 text-xs">
-                        <div>
-                          <div className="font-bold text-brand-700">{p.docNumber}</div>
-                          <div className="font-semibold text-slate-900">{p.title}</div>
-                        </div>
-                        <button onClick={() => deletePolicy(p.id)} className="text-red-600 hover:underline shrink-0">Xóa</button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <AdminPolicyManager
+                  policies={policies}
+                  onReload={() => loadSection('catalogs')}
+                  onNotify={notify}
+                />
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                   <form onSubmit={addIndicator} className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">

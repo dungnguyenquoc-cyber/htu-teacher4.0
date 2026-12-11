@@ -500,6 +500,126 @@ async function main() {
     }
   }
 
+
+  // 13. Enrich PolicyDocument summaryJson, workGroups, badgeColor & seed PromptSample
+  const cv5512SummaryJson = {
+    keyPoints: [
+      '**Kế hoạch giáo dục cá nhân (Phụ lục III):** Giáo viên xây dựng phân phối chương trình cả năm theo môn/khối được phân công.',
+      '**Kế hoạch bài dạy (Phụ lục IV):** Soạn giáo án theo 4 hoạt động học (Khởi động, Hình thành kiến thức, Luyện tập, Vận dụng).',
+      '**Linh hoạt số tiết/tuần:** Không bắt buộc chia đều số tiết mỗi tuần; có thể bố trí theo mạch kiến thức hoặc học kỳ.',
+      '**Sử dụng điện thoại trong lớp:** Chỉ dùng làm thiết bị hỗ trợ học tập theo giới hạn thời gian và điều hành của giáo viên.',
+    ],
+    checklist: [
+      { id: 'c5512-1', text: 'Rà soát phân phối chương trình tổ chuyên môn (Phụ lục I) trước khi lập kế hoạch cá nhân.' },
+      { id: 'c5512-2', text: 'Lập Kế hoạch giáo dục của giáo viên theo đúng khung Phụ lục III.' },
+      { id: 'c5512-3', text: 'Thiết kế Kế hoạch bài dạy (Phụ lục IV) đủ 4 hoạt động học, rõ mục tiêu – nội dung – sản phẩm – tổ chức.' },
+      { id: 'c5512-4', text: 'Tích hợp mã chỉ báo Năng lực số / An toàn mạng vào mục tiêu bài dạy khi phù hợp.' },
+    ],
+    faqs: [
+      { question: 'Giáo viên có bắt buộc chia đều số tiết mỗi tuần không?', answer: 'Không bắt buộc. Nhà trường và tổ chuyên môn có thể bố trí linh hoạt miễn đảm bảo tổng số tiết/năm học theo chương trình.' },
+      { question: 'Giáo án theo Công văn 5512 gồm mấy hoạt động chính?', answer: 'Gồm 4 hoạt động học: (1) Mở đầu/Khởi động, (2) Hình thành kiến thức mới, (3) Luyện tập, (4) Vận dụng.' },
+      { question: 'Mỗi hoạt động trong Phụ lục IV cần trình bày những mục nào?', answer: 'Mỗi hoạt động cần thể hiện rõ 4 ý: a) Mục tiêu, b) Nội dung, c) Sản phẩm, d) Tổ chức thực hiện.' },
+      { question: 'Có bắt buộc sinh hoạt chuyên môn đánh giá giờ dạy hàng tuần không?', answer: 'Sinh hoạt chuyên môn dựa trên nghiên cứu bài học tập trung phân tích hoạt động học của học sinh, không đánh giá/xếp loại bài dạy trong sinh hoạt chuyên môn thường xuyên.' },
+      { question: 'Học sinh có được dùng điện thoại di động trong tiết học không?', answer: 'Chỉ được dùng khi giáo viên cho phép như thiết bị hỗ trợ học tập trong nội dung cụ thể và không bắt buộc mọi học sinh phải có điện thoại.' },
+    ],
+  };
+
+  await prisma.policyDocument.updateMany({
+    where: { code: 'CV_5512_2020' },
+    data: {
+      workGroups: ['Soạn giáo án'],
+      badgeColor: 'blue',
+      summaryJson: cv5512SummaryJson,
+    },
+  });
+
+  const cv6206SummaryJson = {
+    keyPoints: [
+      '**8 nhóm nội dung An toàn mạng (ATM1–ATM8):** Bao quát từ kiểm chứng thông tin, bảo vệ dữ liệu cá nhân đến sử dụng AI an toàn.',
+      '**Bảo vệ dữ liệu học sinh (ATM3 & ATM7):** Tuyệt đối không đưa thông tin định danh học sinh vào công cụ AI khi chưa được phép.',
+      '**Ứng phó sự cố trực tuyến (ATM4 & ATM8):** Hướng dẫn học sinh lưu bằng chứng, chặn, báo cáo và tìm hỗ trợ từ giáo viên/tổng đài.',
+      '**Cân bằng đời sống số (ATM5):** Giáo dục thói quen quản lý thời gian màn hình, giấc ngủ, thị lực và cảm xúc.',
+    ],
+    checklist: [
+      { id: 'c6206-1', text: 'Lồng ghép tối thiểu 1–2 nhóm ATM phù hợp vào bài dạy hoặc tiết sinh hoạt lớp.' },
+      { id: 'c6206-2', text: 'Hướng dẫn học sinh quy tắc không chia sẻ thông tin cá nhân/ảnh người khác khi chưa xin phép (ATM3).' },
+      { id: 'c6206-3', text: 'Phổ biến kênh liên hệ hỗ trợ khi học sinh gặp bắt nạt mạng hoặc lừa đảo trực tuyến (ATM8).' },
+    ],
+    faqs: [
+      { question: 'Khung giáo dục An toàn mạng theo CV 6206 gồm mấy nhóm?', answer: 'Gồm 8 nhóm từ ATM1 đến ATM8, áp dụng toàn diện trong học tập và sinh hoạt số.' },
+      { question: 'Nhóm ATM7 quy định gì về việc sử dụng AI?', answer: 'Hiểu AI có thể sai hoặc thiên lệch, không nhập dữ liệu cá nhân/học sinh vào AI khi chưa được phép, dùng AI minh bạch và có kiểm chứng.' },
+      { question: 'Khi học sinh bị quấy rối hoặc chiếm tài khoản cần làm gì theo ATM4?', answer: 'Hướng dẫn học sinh lưu bằng chứng, chặn tài khoản vi phạm, báo cáo trên nền tảng và thông báo ngay cho giáo viên/phụ huynh hoặc cơ quan chức năng.' },
+      { question: 'Giáo viên chủ nhiệm có thể tích hợp ATM vào hoạt động nào?', answer: 'Có thể tích hợp vào tiết Sinh hoạt lớp, Hoạt động trải nghiệm – hướng nghiệp hoặc chuyên đề ngoại khóa.' },
+      { question: 'Có thể chọn mã ATM trực tiếp khi soạn kế hoạch bài dạy trên HT-EduHub không?', answer: 'Có. Trong Trợ lý Soạn thảo Kế hoạch dạy học, giáo viên chọn thẻ An toàn mạng để tick chọn ATM1–ATM8 vào bài dạy.' },
+    ],
+  };
+
+  await prisma.policyDocument.updateMany({
+    where: { code: 'CV_6206_2026' },
+    data: {
+      workGroups: ['Chủ nhiệm', 'Chuyển đổi số'],
+      badgeColor: 'emerald',
+      summaryJson: cv6206SummaryJson,
+    },
+  });
+
+  const promptCount = await prisma.promptSample.count();
+  if (promptCount === 0) {
+    await prisma.promptSample.createMany({
+      data: [
+        {
+          title: 'Thiết kế chuỗi 4 hoạt động dạy học theo CV 5512',
+          category: 'Soạn giáo án 5512',
+          shortDesc: 'Tạo khung giáo án Phụ lục IV đầy đủ mục tiêu, nội dung, sản phẩm và tổ chức thực hiện.',
+          promptContent: 'Đóng vai giáo viên giỏi môn [Tên môn], hãy thiết kế kế hoạch bài dạy (Phụ lục IV - Công văn 5512) cho bài "[Tên bài]" lớp [Khối lớp] trong [Số tiết] tiết. Trình bày rõ mục tiêu (Kiến thức, Năng lực, Phẩm chất) và 4 hoạt động: Khởi động, Hình thành kiến thức, Luyện tập, Vận dụng.',
+          exampleOutput: 'I. MỤC TIÊU (Kiến thức, Năng lực, Phẩm chất) -> II. THIẾT BỊ -> III. TIẾN TRÌNH DẠY HỌC (4 hoạt động rõ Mục tiêu/Nội dung/Sản phẩm/Tổ chức).',
+          sortOrder: 1,
+          isActive: true,
+        },
+        {
+          title: 'Tích hợp Năng lực số (CV 3456) & An toàn mạng vào bài học',
+          category: 'Soạn giáo án 5512',
+          shortDesc: 'Gợi ý hoạt động học tập gắn với mã chỉ báo NLS và An toàn mạng.',
+          promptContent: 'Hãy gợi ý 2 hoạt động học tập cụ thể trong bài "[Tên bài]" môn [Tên môn] lớp [Khối lớp] có tích hợp mã chỉ báo Năng lực số [Mã NLS] và nội dung An toàn mạng [Mã ATM], đảm bảo học sinh được thực hành an toàn.',
+          sortOrder: 2,
+          isActive: true,
+        },
+        {
+          title: 'Tạo câu hỏi trắc nghiệm 4 mức độ nhận thức',
+          category: 'Tạo câu hỏi & Đề',
+          shortDesc: 'Sinh bộ câu hỏi trắc nghiệm phân bổ Biết – Hiểu – Vận dụng – Vận dụng cao.',
+          promptContent: 'Hãy soạn 8 câu hỏi trắc nghiệm khách quan (4 lựa chọn A, B, C, D) về chủ đề "[Chủ đề]" lớp [Khối lớp], phân bổ theo 4 mức độ: 3 câu Biết, 2 câu Hiểu, 2 câu Vận dụng, 1 câu Vận dụng cao. Kèm đáp án đúng và giải thích ngắn gọn.',
+          sortOrder: 3,
+          isActive: true,
+        },
+        {
+          title: 'Tạo trò chơi khởi động 5 phút không cần nhiều thiết bị',
+          category: 'Hoạt động khởi động',
+          shortDesc: 'Ý tưởng khởi động nhanh tạo hứng thú đầu tiết học.',
+          promptContent: 'Hãy đề xuất 3 ý tưởng trò chơi khởi động ngắn (tối đa 5 phút) để dẫn dắt vào bài "[Tên bài]" cho học sinh lớp [Khối lớp]. Yêu cầu dễ tổ chức trong lớp học phổ thông và kết nối trực tiếp vào kiến thức mới.',
+          sortOrder: 4,
+          isActive: true,
+        },
+        {
+          title: 'Viết nhận xét học bạ/bài làm mang tính khích lệ',
+          category: 'Nhận xét & Phản hồi',
+          shortDesc: 'Mẫu nhận xét sư phạm ghi nhận điểm mạnh và gợi ý cải thiện.',
+          promptContent: 'Hãy viết 5 mẫu nhận xét tích cực, mang tính xây dựng cho học sinh có kết quả học tập ở mức [Khá / Đạt / Cần cố gắng] ở môn [Tên môn]. Giọng văn sư phạm, ghi nhận điểm mạnh cụ thể và gợi ý 1 hành động cải thiện rõ ràng.',
+          sortOrder: 5,
+          isActive: true,
+        },
+        {
+          title: 'Tóm tắt nhanh văn bản chỉ đạo / thông tư',
+          category: 'Tóm tắt văn bản',
+          shortDesc: 'Rút gọn công văn thành 5 ý cốt lõi dễ áp dụng cho giáo viên.',
+          promptContent: 'Hãy tóm tắt văn bản sau thành 5 ý cốt lõi dành cho giáo viên bộ môn, nêu rõ: (1) Đối tượng áp dụng, (2) Điểm mới quan trọng nhất, (3) Việc giáo viên cần thực hiện ngay, (4) Các mốc thời gian cần lưu ý.',
+          sortOrder: 6,
+          isActive: true,
+        },
+      ],
+    });
+  }
+
   console.log('Seed completed successfully.');
 }
 
