@@ -67,7 +67,7 @@ export default function HomeClient({
 }) {
   const router = useRouter();
   const [user, setUser] = useState<ClientUser | null>(initialUser);
-  const [searchQuery, setSearchQuery] = useState('');
+
 
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
@@ -94,15 +94,7 @@ export default function HomeClient({
     }, 3200);
   };
 
-  const filteredModules = modules.filter((m) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      m.title.toLowerCase().includes(q) ||
-      m.shortDesc.toLowerCase().includes(q) ||
-      m.badge.toLowerCase().includes(q)
-    );
-  });
+  const filteredModules = modules;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,37 +247,49 @@ export default function HomeClient({
 
       {/* MAIN */}
       <main className="flex-grow">
-        <section className="hero-bg border-b border-brand-100/80 py-10 sm:py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-brand-200 shadow-sm text-brand-700 text-xs sm:text-sm font-semibold mb-4">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-600" />
-              </span>
-              Hệ sinh thái 6 Trợ lý Giáo dục Số
+        <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-brand-900 to-indigo-900 text-white border-b border-brand-800/60 py-7 sm:py-9">
+          {/* Modern Subtle Tech Grid & Glow */}
+          <div
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, rgba(147, 197, 253, 0.5) 1px, transparent 0)',
+              backgroundSize: '24px 24px',
+            }}
+          />
+          <div className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-brand-500/25 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="text-center md:text-left max-w-2xl">
+              <h1 className="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-white">
+                Nền tảng <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-brand-300">HT-EduHub</span>
+              </h1>
+              <p className="mt-2 text-xs sm:text-sm text-brand-100/90 leading-relaxed">
+                Kết nối tri thức – Kiến tạo giáo dục số. Tối ưu công tác soạn giảng, tra cứu chính sách, tích hợp Năng lực số và quản lý thời gian cho giáo viên.
+              </p>
             </div>
 
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-slate-900 tracking-tight">
-              Nền tảng <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-700 to-brand-500">HT-EduHub</span>
-            </h1>
-
-            <p className="mt-3 max-w-2xl mx-auto text-sm sm:text-base text-slate-600 leading-relaxed">
-              Kết nối tri thức – Kiến tạo giáo dục số. Tối ưu công tác soạn giảng, tra cứu chính sách, tích hợp Năng lực số và quản lý thời gian cho giáo viên.
-            </p>
-
-            <div className="mt-6 max-w-md mx-auto relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            {/* Digital Transformation & AI Icons */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm">
+                <svg className="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
+                <span className="text-[11px] font-semibold text-brand-100">Chuyển đổi số</span>
               </div>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm kiếm nhanh trợ lý hoặc chức năng..."
-                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-white border border-brand-200 text-sm text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all"
-              />
+              <div className="flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm">
+                <svg className="w-6 h-6 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span className="text-[11px] font-semibold text-brand-100">Trợ lý AI</span>
+              </div>
+              <div className="flex flex-col items-center gap-1 px-3.5 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm">
+                <svg className="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span className="text-[11px] font-semibold text-brand-100">An toàn số</span>
+              </div>
             </div>
           </div>
         </section>

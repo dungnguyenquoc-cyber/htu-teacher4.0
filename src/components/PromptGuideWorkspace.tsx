@@ -97,11 +97,21 @@ export default function PromptGuideWorkspace({ user }: { user: ClientUser | null
             <div className="aspect-video w-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-sm">
               <iframe
                 className="w-full h-full"
-                src="https://www.youtube.com/embed/jC4v5AS4RIM"
-                title="Video giới thiệu kỹ thuật viết câu lệnh Prompt hiệu quả cho giáo viên"
+                src="https://deck.blaze.vn/s/Xz2VX5HHNLOmJpe4hrO8Mw"
+                title="Bài giảng kỹ thuật viết câu lệnh Prompt hiệu quả cho giáo viên"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
+            </div>
+            <div className="mt-2 flex justify-end">
+              <a
+                href="https://deck.blaze.vn/s/Xz2VX5HHNLOmJpe4hrO8Mw"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-brand-600 hover:underline"
+              >
+                Mở bài giảng trong tab mới ↗
+              </a>
             </div>
           </div>
 
