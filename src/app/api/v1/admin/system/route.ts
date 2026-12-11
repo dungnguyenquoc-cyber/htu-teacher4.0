@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { apiSuccess } from '@/lib/api-response';
 import { requirePlatformAdmin } from '@/lib/admin-guard';
+import { getActiveModel } from '@/lib/ai-gateway';
 
 export async function GET() {
   const { error } = await requirePlatformAdmin();
@@ -13,6 +14,8 @@ export async function GET() {
     dbStatus = 'error';
   }
 
+  const activeModel = await getActiveModel();
+
   return apiSuccess({
     system: {
       appName: 'HT-EduHub (Giaovien4.0)',
@@ -22,7 +25,7 @@ export async function GET() {
       database: dbStatus,
       uploadMaxBytes: 10 * 1024 * 1024,
       aiDailyLimitDefault: 10,
-      aiModelDefault: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      aiModelDefault: activeModel.modelCode,
     },
   });
 }

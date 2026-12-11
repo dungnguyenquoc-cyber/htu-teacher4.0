@@ -66,6 +66,69 @@ async function getOrResetDailyQuota(userId: string) {
   return quota;
 }
 
+export interface ActiveModelInfo {
+  modelCode: string;
+  modelId: string | null;
+  providerId: string | null;
+  source: 'module' | 'db' | 'env';
+}
+
+export async function getActiveModel(moduleKey?: string): Promise<ActiveModelInfo> {
+  const activeProviders = await prisma.aiProvider.findMany({
+    where: { isActive: true },
+    include: { models: { where: { isActive: true }, orderBy: { code: 'asc' } } },
+  });
+
+  // 1. Check module-specific model override in provider.config.moduleModels[moduleKey]
+  if (moduleKey) {
+    for (const p of activeProviders) {
+      const cfg = (p.config && typeof p.config === 'object' ? p.config : {}) as Record<string, unknown>;
+      const moduleModels = (cfg.moduleModels && typeof cfg.moduleModels === 'object' ? cfg.moduleModels : {}) as Record<string, string>;
+      const mappedCode = moduleModels[moduleKey];
+      if (mappedCode) {
+        const matched = p.models.find((m) => m.code === mappedCode);
+        return {
+          modelCode: mappedCode,
+          modelId: matched?.id ?? null,
+          providerId: p.id,
+          source: 'module',
+        };
+      }
+    }
+  }
+
+  // 2. Check active defaultModel in DB or first active AiModel in DB
+  for (const p of activeProviders) {
+    const cfg = (p.config && typeof p.config === 'object' ? p.config : {}) as Record<string, unknown>;
+    const defaultCode = typeof cfg.defaultModel === 'string' ? cfg.defaultModel : '';
+    const defaultMatch = defaultCode ? p.models.find((m) => m.code === defaultCode) : undefined;
+    if (defaultMatch) {
+      return {
+        modelCode: defaultMatch.code,
+        modelId: defaultMatch.id,
+        providerId: p.id,
+        source: 'db',
+      };
+    }
+    if (p.models.length > 0) {
+      return {
+        modelCode: p.models[0].code,
+        modelId: p.models[0].id,
+        providerId: p.id,
+        source: 'db',
+      };
+    }
+  }
+
+  // 3. Fallback to ENV
+  return {
+    modelCode: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    modelId: null,
+    providerId: activeProviders[0]?.id ?? null,
+    source: 'env',
+  };
+}
+
 export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiGenerateResult> {
   const quota = await getOrResetDailyQuota(req.userId);
 
@@ -78,9 +141,14 @@ export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiG
     );
   }
 
+  const activeModel = await getActiveModel(req.moduleCode);
+  const modelCode = activeModel.modelCode;
+
   const job = await prisma.aiJob.create({
     data: {
       userId: req.userId,
+      providerId: activeModel.providerId,
+      modelId: activeModel.modelId,
       moduleCode: req.moduleCode,
       taskType: req.taskType,
       status: 'running',
@@ -89,7 +157,6 @@ export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiG
   });
 
   const geminiKey = process.env.GEMINI_API_KEY;
-  const modelCode = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   if (!geminiKey) {
     await prisma.aiJob.update({
@@ -131,19 +198,25 @@ export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiG
 
     if (!response.ok) {
       const errText = await response.text();
+      let cleanMsg = errText;
+      try {
+        const parsedErr = JSON.parse(errText);
+        if (parsedErr?.error?.message) cleanMsg = String(parsedErr.error.message);
+      } catch {}
+
       await prisma.aiJob.update({
         where: { id: job.id },
         data: {
           status: 'failed',
           errorCode: `PROVIDER_HTTP_${response.status}`,
-          errorMessage: errText.slice(0, 500),
+          errorMessage: cleanMsg.slice(0, 1000),
           finishedAt: new Date(),
         },
       });
       throw new AiGatewayError(
         502,
         'AI_PROVIDER_ERROR',
-        'Nhà cung cấp AI tạm thời không phản hồi. Nội dung bạn nhập vẫn được lưu an toàn.'
+        `Lỗi từ nhà cung cấp AI (${modelCode}): ${cleanMsg.slice(0, 200)}`
       );
     }
 

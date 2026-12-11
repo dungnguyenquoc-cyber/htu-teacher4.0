@@ -1,19 +1,23 @@
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { apiError, apiSuccess } from '@/lib/api-response';
 import { requirePlatformAdmin, writeAdminAuditLog } from '@/lib/admin-guard';
+import { getActiveModel } from '@/lib/ai-gateway';
 
 export async function GET() {
   const { error } = await requirePlatformAdmin();
   if (error) return error;
 
-  const providers = await prisma.aiProvider.findMany({
-    include: { models: true },
-    orderBy: { code: 'asc' },
-  });
+  const [providers, activeModel] = await Promise.all([
+    prisma.aiProvider.findMany({
+      include: { models: { orderBy: { code: 'asc' } } },
+      orderBy: { code: 'asc' },
+    }),
+    getActiveModel(),
+  ]);
 
-  // Never return raw secret values; only report secretConfigured boolean
   const sanitized = providers.map((p) => ({
     id: p.id,
     code: p.code,
@@ -28,14 +32,15 @@ export async function GET() {
 
   return apiSuccess({
     providers: sanitized,
-    activeModelEnv: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    activeModel,
   });
 }
 
 const patchSchema = z.object({
-  action: z.enum(['toggle_provider', 'toggle_model', 'test_connection']),
+  action: z.enum(['toggle_provider', 'toggle_model', 'set_default_model', 'test_connection']),
   id: z.string().uuid(),
   isActive: z.boolean().optional(),
+  modelCode: z.string().trim().min(2).max(100).optional(),
 });
 
 export async function PATCH(req: NextRequest) {
@@ -76,7 +81,52 @@ export async function PATCH(req: NextRequest) {
     return apiSuccess({ model: updated });
   }
 
-  // test_connection
+  if (parsed.data.action === 'set_default_model') {
+    const modelCode = parsed.data.modelCode;
+    if (!modelCode) return apiError(400, 'VALIDATION_ERROR', 'Vui lòng nhập hoặc chọn tên model.');
+
+    const provider = await prisma.aiProvider.findUnique({
+      where: { id: parsed.data.id },
+      include: { models: true },
+    });
+    if (!provider) return apiError(404, 'NOT_FOUND', 'Không tìm thấy nhà cung cấp AI.');
+
+    const existing = provider.models.find((m) => m.code === modelCode);
+    if (existing) {
+      await prisma.aiModel.update({ where: { id: existing.id }, data: { isActive: true } });
+    } else {
+      await prisma.aiModel.create({
+        data: {
+          providerId: provider.id,
+          code: modelCode,
+          displayName: modelCode,
+          capabilities: { chat: true, generate: true },
+          isActive: true,
+        },
+      });
+    }
+
+    const oldCfg = (provider.config && typeof provider.config === 'object' ? provider.config : {}) as Record<string, unknown>;
+    await prisma.aiProvider.update({
+      where: { id: provider.id },
+      data: {
+        isActive: true,
+        config: { ...oldCfg, defaultModel: modelCode } as Prisma.InputJsonValue,
+      },
+    });
+
+    await writeAdminAuditLog({
+      actorUserId: adminUser.id,
+      action: 'admin.ai_model.set_default',
+      resourceType: 'ai_provider',
+      resourceId: provider.id,
+      metadata: { defaultModel: modelCode },
+    });
+
+    return apiSuccess({ ok: true, modelCode });
+  }
+
+  // test_connection: must call generateContent with the exact model that jobs use (or custom modelCode)
   const provider = await prisma.aiProvider.findUnique({ where: { id: parsed.data.id } });
   if (!provider) return apiError(404, 'NOT_FOUND', 'Không tìm thấy nhà cung cấp AI.');
 
@@ -88,16 +138,37 @@ export async function PATCH(req: NextRequest) {
     });
   }
 
+  const active = await getActiveModel();
+  const testModel = parsed.data.modelCode || active.modelCode;
+
   try {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}?key=${encodeURIComponent(key)}`
-    );
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(testModel)}:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+        generationConfig: { maxOutputTokens: 10 },
+      }),
+    });
+
+    if (res.ok) {
+      return apiSuccess({
+        ok: true,
+        message: `Kết nối thành công (generateContent) với model "${testModel}".`,
+      });
+    }
+
+    const errText = await res.text();
+    let detail = errText;
+    try {
+      const parsedErr = JSON.parse(errText);
+      if (parsedErr?.error?.message) detail = String(parsedErr.error.message);
+    } catch {}
+
     return apiSuccess({
-      ok: res.ok,
-      message: res.ok
-        ? `Kết nối thành công tới ${provider.name} (${model}).`
-        : `Nhà cung cấp trả về HTTP ${res.status}. Vui lòng kiểm tra lại API Key.`,
+      ok: false,
+      message: `Lỗi HTTP ${res.status} từ model "${testModel}": ${detail.slice(0, 250)}`,
     });
   } catch {
     return apiSuccess({ ok: false, message: 'Lỗi kết nối mạng tới nhà cung cấp AI.' });

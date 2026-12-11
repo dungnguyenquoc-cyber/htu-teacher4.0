@@ -56,7 +56,8 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
 
   // AI Config
   const [aiProviders, setAiProviders] = useState<any[]>([]);
-  const [activeModelEnv, setActiveModelEnv] = useState('');
+  const [activeModel, setActiveModel] = useState<{ modelCode: string; source: string } | null>(null);
+  const [modelInput, setModelInput] = useState('');
 
   // Quotas
   const [quotas, setQuotas] = useState<any[]>([]);
@@ -124,7 +125,8 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
         if (res.ok) {
           const d = await res.json();
           setAiProviders(d.providers || []);
-          setActiveModelEnv(d.activeModelEnv || '');
+          setActiveModel(d.activeModel || null);
+          setModelInput(d.activeModel?.modelCode || '');
         }
       } else if (menu === 'quotas') {
         const res = await fetch('/api/v1/admin/quotas');
@@ -213,14 +215,19 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
   };
 
   // AI Actions
-  const handleAiAction = async (action: 'toggle_provider' | 'toggle_model' | 'test_connection', id: string, isActive?: boolean) => {
+  const handleAiAction = async (
+    action: 'toggle_provider' | 'toggle_model' | 'set_default_model' | 'test_connection',
+    id: string,
+    isActive?: boolean,
+    modelCode?: string
+  ) => {
     if (action === 'toggle_provider' && isActive === false) {
       if (!confirm('Tắt nhà cung cấp AI sẽ làm gián đoạn tác vụ AI mới. Tiếp tục?')) return;
     }
     const res = await fetch('/api/v1/admin/ai-config', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, id, isActive }),
+      body: JSON.stringify({ action, id, isActive, modelCode }),
     });
     const data = await res.json();
     if (action === 'test_connection') {
@@ -228,6 +235,8 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
     } else if (res.ok) {
       notify('Đã cập nhật cấu hình AI.');
       loadSection('ai-config');
+    } else {
+      notify(data.message || 'Lỗi cập nhật cấu hình AI.', 'error');
     }
   };
 
@@ -569,8 +578,9 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
               <div>
                 <h1 className="font-display font-bold text-lg text-slate-900">Cấu hình Nhà cung cấp AI & Mô hình</h1>
-                <p className="text-xs text-slate-500">
-                  Khóa API được bảo mật trong biến môi trường (Vercel/ENV), tuyệt đối không hiển thị dạng rõ trên giao diện. Model mặc định: <code>{activeModelEnv}</code>
+                <p className="text-xs text-slate-500 mt-1">
+                  Model thực tế đang dùng: <code className="px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 font-bold">{activeModel?.modelCode || '-'}</code>{' '}
+                  (nguồn: <strong>{activeModel?.source === 'db' ? 'CSDL' : activeModel?.source === 'module' ? 'Module' : 'ENV'}</strong>). Khóa API được bảo mật trong ENV.
                 </p>
               </div>
               <div className="space-y-3">
@@ -586,31 +596,51 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
                           </span>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleAiAction('test_connection', p.id)}
-                          className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold"
-                        >
-                          Kiểm tra kết nối
-                        </button>
-                        <button
-                          onClick={() => handleAiAction('toggle_provider', p.id, !p.isActive)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold text-white ${p.isActive ? 'bg-emerald-600' : 'bg-slate-600'}`}
-                        >
-                          {p.isActive ? 'Đang bật' : 'Đang tắt'}
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => handleAiAction('toggle_provider', p.id, !p.isActive)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold text-white ${p.isActive ? 'bg-emerald-600' : 'bg-slate-600'}`}
+                      >
+                        {p.isActive ? 'Đang bật' : 'Đang tắt'}
+                      </button>
                     </div>
+
+                    {/* Chọn / nhập model và kiểm tra bằng chính model đó */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={modelInput}
+                        onChange={(e) => setModelInput(e.target.value)}
+                        placeholder="Nhập mã model (VD: gemini-2.5-flash)"
+                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-mono min-w-[210px]"
+                      />
+                      <button
+                        onClick={() => handleAiAction('set_default_model', p.id, undefined, modelInput)}
+                        className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
+                      >
+                        Lưu làm model mặc định
+                      </button>
+                      <button
+                        onClick={() => handleAiAction('test_connection', p.id, undefined, modelInput)}
+                        className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold"
+                      >
+                        Kiểm tra kết nối (generateContent)
+                      </button>
+                    </div>
+
                     {p.models?.length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {p.models.map((m: any) => (
-                          <button
-                            key={m.id}
-                            onClick={() => handleAiAction('toggle_model', m.id, !m.isActive)}
-                            className={`px-3 py-1 rounded-lg text-xs border ${m.isActive ? 'bg-brand-50 border-brand-200 text-brand-800' : 'bg-white border-slate-200 text-slate-400'}`}
-                          >
-                            {m.displayName} ({m.code}) · {m.isActive ? 'Active' : 'Off'}
-                          </button>
+                          <div key={m.id} className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                setModelInput(m.code);
+                                handleAiAction('toggle_model', m.id, !m.isActive);
+                              }}
+                              className={`px-3 py-1 rounded-lg text-xs border ${m.isActive ? 'bg-brand-50 border-brand-200 text-brand-800' : 'bg-white border-slate-200 text-slate-400'}`}
+                            >
+                              {m.displayName} ({m.code}) · {m.isActive ? 'Active' : 'Off'}
+                            </button>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -707,7 +737,14 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
                         <td className="py-2 pr-3">{j.moduleCode} · {j.taskType}</td>
                         <td className="py-2 pr-3">{j.inputTokens} / {j.outputTokens}</td>
                         <td className="py-2 pr-3 font-semibold">{j.status}</td>
-                        <td className="py-2 text-red-600">{j.errorCode || '-'}</td>
+                        <td className="py-2 text-red-600 max-w-xs">
+                          {j.errorCode ? (
+                            <div>
+                              <span className="font-mono font-semibold">{j.errorCode}</span>
+                              {j.errorMessage && <div className="text-[11px] text-slate-600 break-words">{j.errorMessage}</div>}
+                            </div>
+                          ) : '-'}
+                        </td>
                       </tr>
                     ))}
                     {aiJobs.length === 0 && (
