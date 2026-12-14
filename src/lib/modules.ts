@@ -50,14 +50,13 @@ export const MODULES_CONFIG: ModuleConfigItem[] = [
   {
     id: 'content-creator',
     title: 'Trợ lý soạn thảo nội dung',
-    shortDesc: 'Tạo bài giảng, slide, đề kiểm tra và học liệu đa phương tiện.',
+    shortDesc: 'Hỗ trợ giáo viên ứng dụng năng lực số để thiết kế, soạn thảo nội dung và học liệu dạy học.',
     route: '/soan-thao-noi-dung',
     badge: 'Học liệu số',
     v1Status: 'active',
     features: [
-      'Tạo ngân hàng câu hỏi trắc nghiệm & tự luận cá nhân',
-      'Xây dựng đề kiểm tra cơ bản từ câu hỏi đã duyệt',
-      'Biên soạn dàn ý bài giảng (Slide PPTX ở giai đoạn 2)',
+      'Trợ lý thiết kế học liệu số (Gói định hướng 3 bước)',
+      'Kho công cụ nội dung số phổ biến lọc theo cấp học',
     ],
   },
   {

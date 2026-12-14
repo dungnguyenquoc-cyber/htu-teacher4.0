@@ -221,35 +221,85 @@ export async function buildPlanDocxBuffer(params: {
   return Packer.toBuffer(doc);
 }
 
-export async function buildExamDocxBuffer(params: {
-  title: string;
-  items: { sequenceNo: number; points: number; prompt: string; options?: string[] }[];
+export async function buildDesignPackageDocxBuffer(params: {
+  lessonInfo: {
+    educationLevel: string;
+    gradeOrAge: string;
+    subjectOrDomain: string;
+    topic: string;
+    goals?: string;
+    duration?: string;
+  };
+  materialTypeName: string;
+  packageJson: {
+    ideaAndGoals?: string[];
+    outline?: string[];
+    externalPrompts?: { tool: string; title: string; prompt: string }[];
+    recommendedTools?: { name: string; steps: string[] }[];
+    digitalCompetencies?: string[];
+    safetyNotes?: string[];
+  };
 }): Promise<Buffer> {
+  const { lessonInfo, materialTypeName, packageJson } = params;
   const children: Paragraph[] = [
     new Paragraph({
-      text: params.title.toUpperCase(),
+      text: 'GÓI THIẾT KẾ HỌC LIỆU SỐ',
       heading: HeadingLevel.HEADING_1,
       alignment: AlignmentType.CENTER,
+    }),
+    new Paragraph({
+      text: `${materialTypeName} — ${lessonInfo.topic}`,
+      heading: HeadingLevel.HEADING_2,
+      alignment: AlignmentType.CENTER,
+    }),
+    new Paragraph({
+      children: [
+        new TextRun({ text: 'Cấp học: ', bold: true }),
+        new TextRun(lessonInfo.educationLevel),
+        new TextRun({ text: '   |   Lớp/Độ tuổi: ', bold: true }),
+        new TextRun(lessonInfo.gradeOrAge),
+        new TextRun({ text: '   |   Môn/Lĩnh vực: ', bold: true }),
+        new TextRun(lessonInfo.subjectOrDomain),
+      ],
     }),
     new Paragraph({ text: '' }),
   ];
 
-  params.items.forEach((item) => {
+  const addSection = (heading: string, lines: string[]) => {
+    children.push(new Paragraph({ text: heading, heading: HeadingLevel.HEADING_2 }));
+    lines.forEach((line) => {
+      children.push(new Paragraph({ text: `• ${line}` }));
+    });
+    children.push(new Paragraph({ text: '' }));
+  };
+
+  addSection('1. Ý tưởng học liệu & Mục tiêu', packageJson.ideaAndGoals || []);
+  addSection('2. Dàn ý / Khung kịch bản', packageJson.outline || []);
+
+  children.push(new Paragraph({ text: '3. Prompt mẫu cho công cụ AI ngoài', heading: HeadingLevel.HEADING_2 }));
+  (packageJson.externalPrompts || []).forEach((p, idx) => {
     children.push(
       new Paragraph({
         children: [
-          new TextRun({ text: `Câu ${item.sequenceNo} (${item.points} điểm): `, bold: true }),
-          new TextRun(item.prompt),
+          new TextRun({ text: `${idx + 1}. [${p.tool}] ${p.title}: `, bold: true }),
+          new TextRun(p.prompt),
         ],
       })
     );
-    if (item.options && item.options.length > 0) {
-      item.options.forEach((opt) => {
-        children.push(new Paragraph({ text: `   ${opt}` }));
-      });
-    }
-    children.push(new Paragraph({ text: '' }));
   });
+  children.push(new Paragraph({ text: '' }));
+
+  children.push(new Paragraph({ text: '4. Công cụ đề xuất & Các bước thực hiện', heading: HeadingLevel.HEADING_2 }));
+  (packageJson.recommendedTools || []).forEach((t) => {
+    children.push(new Paragraph({ children: [new TextRun({ text: t.name, bold: true })] }));
+    (t.steps || []).forEach((s, i) => {
+      children.push(new Paragraph({ text: `   ${i + 1}. ${s}` }));
+    });
+  });
+  children.push(new Paragraph({ text: '' }));
+
+  addSection('5. Thành phần Năng lực số học sinh phát triển (TT 02/2025, CV 3456)', packageJson.digitalCompetencies || []);
+  addSection('6. Lưu ý An toàn số, Bản quyền & Lứa tuổi', packageJson.safetyNotes || []);
 
   const doc = new Document({ sections: [{ children }] });
   return Packer.toBuffer(doc);

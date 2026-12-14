@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { href: '/ky-thuat-prompt', label: 'Kỹ thuật Prompt' },
   { href: '/hoi-dap-ai', label: 'Hỏi đáp AI' },
   { href: '/ke-hoach-day-hoc', label: 'Kế hoạch PL III/IV' },
-  { href: '/soan-thao-noi-dung', label: 'Câu hỏi & Đề' },
+  { href: '/soan-thao-noi-dung', label: 'Học liệu số' },
   { href: '/lich-lam-viec', label: 'Lịch & Công việc' },
 ];
 

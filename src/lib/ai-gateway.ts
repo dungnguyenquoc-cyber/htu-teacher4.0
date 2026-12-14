@@ -17,6 +17,7 @@ export interface AiGenerateRequest {
   systemPrompt: string;
   userPrompt: string;
   temperature?: number;
+  maxOutputTokens?: number;
 }
 
 export interface AiGenerateResult {
@@ -192,6 +193,7 @@ export async function generateWithAiGateway(req: AiGenerateRequest): Promise<AiG
         ],
         generationConfig: {
           temperature: req.temperature ?? 0.7,
+          ...(req.maxOutputTokens ? { maxOutputTokens: req.maxOutputTokens } : {}),
         },
       }),
     });

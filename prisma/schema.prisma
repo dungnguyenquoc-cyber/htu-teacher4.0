@@ -44,6 +44,7 @@ model User {
   aiJobs              AiJob[]
   notifications       Notification[]
   auditLogs           AuditLog[]
+  designPackages      DesignPackage[]
 
   @@index([status])
   @@index([createdAt])
@@ -918,4 +919,61 @@ model CyberSafetyIndicator {
   @@index([domain])
   @@index([component])
   @@map("cyber_safety_indicators")
+}
+
+
+// =====================================================================
+// M4_NEW: HOC LIEU SO, CONG CU NOI DUNG SO & GOI THIET KE
+// =====================================================================
+
+model ContentTool {
+  id              String   @id @default(uuid()) @db.Char(36)
+  name            String   @db.VarChar(150)
+  category        String   @db.VarChar(100)
+  description     String   @db.Text
+  url             String   @db.VarChar(500)
+  logoUrl         String?  @map("logo_url") @db.VarChar(500)
+  badgeColor      String   @default("blue") @map("badge_color") @db.VarChar(30)
+  educationLevels Json     @map("education_levels")
+  materialTypeIds Json     @map("material_type_ids")
+  sortOrder       Int      @default(0) @map("sort_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("content_tools")
+}
+
+model MaterialType {
+  id              String   @id @default(uuid()) @db.Char(36)
+  code            String   @unique @db.VarChar(60)
+  name            String   @db.VarChar(150)
+  description     String   @db.Text
+  icon            String   @default("sparkles") @db.VarChar(60)
+  educationLevels Json     @map("education_levels")
+  aiGuidance      String?  @map("ai_guidance") @db.Text
+  sortOrder       Int      @default(0) @map("sort_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, sortOrder])
+  @@map("material_types")
+}
+
+model DesignPackage {
+  id               String   @id @default(uuid()) @db.Char(36)
+  ownerId          String   @map("owner_id") @db.Char(36)
+  lessonInfo       Json     @map("lesson_info")
+  materialTypeId   String   @map("material_type_id") @db.Char(36)
+  materialTypeName String   @map("material_type_name") @db.VarChar(150)
+  packageJson      Json     @map("package_json")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, createdAt])
+  @@map("design_packages")
 }

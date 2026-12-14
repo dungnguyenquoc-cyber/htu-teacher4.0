@@ -620,6 +620,236 @@ async function main() {
     });
   }
 
+
+  // 14. Seed MaterialTypes (8) & ContentTools (10) & System Prompt for Design Package
+  const materialTypesData = [
+    {
+      code: 'slide',
+      name: 'Slide bài giảng',
+      description: 'Dàn ý cấu trúc từng slide, ý chính và gợi ý trực quan hóa bài giảng.',
+      icon: 'presentation',
+      educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Chia khung kịch bản theo từng slide (tối đa 6-8 slide), mỗi slide 1 dòng ý chính và 1 gợi ý hình ảnh/tương tác.',
+      sortOrder: 1,
+    },
+    {
+      code: 'short_video',
+      name: 'Video bài giảng ngắn',
+      description: 'Kịch bản phân cảnh video 3-5 phút súc tích, dễ quay hoặc dựng bằng AI.',
+      icon: 'video',
+      educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Chia khung kịch bản thành 4-6 cảnh (Cảnh 1..6), mỗi cảnh 1 dòng mô tả hình ảnh và lời dẫn ngắn.',
+      sortOrder: 2,
+    },
+    {
+      code: 'infographic',
+      name: 'Infographic / Sơ đồ tư duy',
+      description: 'Bố cục tóm tắt kiến thức trực quan dạng sơ đồ nhánh hoặc thẻ thông tin.',
+      icon: 'chart',
+      educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Liệt kê 4-6 khối/nhánh thông tin chính của Infographic, mỗi khối 1 tiêu đề và 2-3 từ khóa cốt lõi.',
+      sortOrder: 3,
+    },
+    {
+      code: 'learning_game',
+      name: 'Trò chơi học tập',
+      description: 'Kịch bản trò chơi tương tác (luật chơi, vòng chơi, 3-5 câu hỏi ví dụ).',
+      icon: 'gamepad',
+      educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Chỉ nêu luật chơi ngắn gọn, cách tính điểm/khích lệ và 3-5 câu hỏi/thử thách ví dụ.',
+      sortOrder: 4,
+    },
+    {
+      code: 'digital_worksheet',
+      name: 'Phiếu học tập số',
+      description: 'Cấu trúc phiếu nhiệm vụ học tập trực tuyến cho cá nhân hoặc nhóm.',
+      icon: 'clipboard',
+      educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Liệt kê 3-4 nhiệm vụ học tập theo thứ tự từ dễ đến vận dụng, nêu rõ yêu cầu sản phẩm của học sinh.',
+      sortOrder: 5,
+    },
+    {
+      code: 'interactive_ebook',
+      name: 'Sách điện tử tương tác',
+      description: 'Khung cấu trúc sách lật trang số kết hợp hình ảnh, câu hỏi gợi mở.',
+      icon: 'book',
+      educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Chia cấu trúc theo 4-6 trang/mục sách lật, mỗi trang nêu nội dung chính và điểm tương tác.',
+      sortOrder: 6,
+    },
+    {
+      code: 'classroom_interaction',
+      name: 'Hoạt động tương tác trên lớp (Padlet, Mentimeter)',
+      description: 'Kịch bản thảo luận, bình chọn nhanh hoặc bảng dán ý kiến trực tiếp.',
+      icon: 'users',
+      educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+      aiGuidance: 'Nêu 2-3 câu hỏi kích thích thảo luận/bình chọn và cách giáo viên tổng hợp nhanh trên lớp.',
+      sortOrder: 7,
+    },
+    {
+      code: 'illustration_story',
+      name: 'Tranh minh họa / Truyện tranh',
+      description: 'Kịch bản tranh truyện ngắn, trực quan sinh động (phù hợp Mầm non, Tiểu học).',
+      icon: 'image',
+      educationLevels: ['Mầm non', 'Tiểu học'],
+      aiGuidance: 'Chia thành 4-6 khung tranh, mỗi khung mô tả ngắn nhân vật, bối cảnh và 1 câu thoại/lời dẫn dễ hiểu.',
+      sortOrder: 8,
+    },
+  ];
+
+  const mtMap = new Map();
+  for (const mt of materialTypesData) {
+    const savedMt = await prisma.materialType.upsert({
+      where: { code: mt.code },
+      update: {
+        name: mt.name,
+        description: mt.description,
+        icon: mt.icon,
+        educationLevels: mt.educationLevels,
+        aiGuidance: mt.aiGuidance,
+        sortOrder: mt.sortOrder,
+      },
+      create: { ...mt, isActive: true },
+    });
+    mtMap.set(mt.code, savedMt.id);
+  }
+
+  const toolsCount = await prisma.contentTool.count();
+  if (toolsCount === 0) {
+    const pickIds = (...codes) => codes.map((c) => mtMap.get(c)).filter(Boolean);
+    await prisma.contentTool.createMany({
+      data: [
+        {
+          name: 'Canva',
+          category: 'Thiết kế học liệu',
+          description: 'Thiết kế slide bài giảng, infographic, poster và phiếu học tập trực quan.',
+          url: 'https://www.canva.com',
+          badgeColor: 'blue',
+          educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('slide', 'infographic', 'digital_worksheet', 'illustration_story'),
+          sortOrder: 1,
+          isActive: true,
+        },
+        {
+          name: 'ChatGPT',
+          category: 'Trợ lý AI',
+          description: 'Hỗ trợ lên ý tưởng bài dạy, viết kịch bản và tóm tắt tài liệu.',
+          url: 'https://chatgpt.com',
+          badgeColor: 'emerald',
+          educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('slide', 'short_video', 'learning_game', 'digital_worksheet', 'illustration_story'),
+          sortOrder: 2,
+          isActive: true,
+        },
+        {
+          name: 'Claude AI',
+          category: 'Trợ lý AI',
+          description: 'Phân tích văn bản chuyên sâu, biên soạn kịch bản và gợi ý hoạt động sư phạm.',
+          url: 'https://claude.ai',
+          badgeColor: 'amber',
+          educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('slide', 'short_video', 'digital_worksheet', 'interactive_ebook'),
+          sortOrder: 3,
+          isActive: true,
+        },
+        {
+          name: 'Google Gemini',
+          category: 'Trợ lý AI',
+          description: 'Trợ lý AI đa phương tiện kết nối mượt với Google Docs, Slides và Drive.',
+          url: 'https://gemini.google.com',
+          badgeColor: 'blue',
+          educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('slide', 'infographic', 'learning_game', 'illustration_story'),
+          sortOrder: 4,
+          isActive: true,
+        },
+        {
+          name: 'Heyzine Flipbooks',
+          category: 'Sách điện tử tương tác',
+          description: 'Chuyển đổi file PDF thành sách lật trang số sinh động có thể nhúng vào bài giảng.',
+          url: 'https://heyzine.com',
+          badgeColor: 'purple',
+          educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('interactive_ebook', 'illustration_story'),
+          sortOrder: 5,
+          isActive: true,
+        },
+        {
+          name: 'Dạy học số (Lophoc.net)',
+          category: 'Dạy học số',
+          description: 'Nền tảng hỗ trợ dạy học số, chia sẻ học liệu và tương tác học tập trực tuyến.',
+          url: 'https://lophoc.net',
+          badgeColor: 'emerald',
+          educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('digital_worksheet', 'classroom_interaction', 'learning_game'),
+          sortOrder: 6,
+          isActive: true,
+        },
+        {
+          name: 'Mô phỏng PhET',
+          category: 'Mô phỏng thí nghiệm',
+          description: 'Kho thí nghiệm mô phỏng tương tác miễn phí cho Toán, Lý, Hóa, Sinh (tiếng Việt).',
+          url: 'https://phet.colorado.edu/vi/',
+          badgeColor: 'amber',
+          educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('digital_worksheet', 'classroom_interaction', 'short_video'),
+          sortOrder: 7,
+          isActive: true,
+        },
+        {
+          name: 'Gamma App',
+          category: 'Slide AI',
+          description: 'Tạo bài thuyết trình và trang nội dung bài giảng hiện đại chỉ từ dàn ý.',
+          url: 'https://gamma.app',
+          badgeColor: 'purple',
+          educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('slide', 'infographic'),
+          sortOrder: 8,
+          isActive: true,
+        },
+        {
+          name: 'Quizizz',
+          category: 'Trắc nghiệm tương tác',
+          description: 'Tạo bộ câu hỏi trò chơi gamification giúp học sinh ôn tập hứng thú.',
+          url: 'https://quizizz.com',
+          badgeColor: 'rose',
+          educationLevels: ['Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('learning_game', 'classroom_interaction'),
+          sortOrder: 9,
+          isActive: true,
+        },
+        {
+          name: 'Kahoot!',
+          category: 'Trắc nghiệm trực tiếp',
+          description: 'Tổ chức trò chơi đố vui tương tác theo thời gian thực ngay tại lớp học.',
+          url: 'https://kahoot.com',
+          badgeColor: 'rose',
+          educationLevels: ['Mầm non', 'Tiểu học', 'THCS', 'THPT'],
+          materialTypeIds: pickIds('learning_game', 'classroom_interaction'),
+          sortOrder: 10,
+          isActive: true,
+        },
+      ],
+    });
+  }
+
+  const existingSystemDesignPrompt = await prisma.promptSample.findFirst({
+    where: { title: 'SYSTEM_DESIGN_PACKAGE' },
+  });
+  if (!existingSystemDesignPrompt) {
+    await prisma.promptSample.create({
+      data: {
+        title: 'SYSTEM_DESIGN_PACKAGE',
+        category: 'Hệ thống - Gói thiết kế học liệu',
+        shortDesc: 'Prompt hệ thống điều khiển AI sinh Gói thiết kế học liệu số (chỉ định hướng, không sinh sản phẩm đầy đủ).',
+        promptContent:
+          'Bạn là chuyên gia thiết kế học liệu số sư phạm. Chỉ trả về DUY NHẤT một JSON object hợp lệ (không markdown) đóng vai trò BẢN ĐỊNH HƯỚNG THIẾT KẾ (tuyệt đối không viết nội dung đầy đủ của slide, video hay bài giảng). Cấu trúc JSON: { "ideaAndGoals": ["3-5 ý ngắn"], "outline": ["khung cấu trúc ngắn gọn từng phần/slide/cảnh/luật chơi"], "externalPrompts": [{ "tool": "Canva/ChatGPT/...", "title": "...", "prompt": "..." }], "recommendedTools": [{ "name": "...", "steps": ["bước 1", "bước 2"] }], "digitalCompetencies": ["mã & tên năng lực số theo TT 02/2025, CV 3456"], "safetyNotes": ["lưu ý an toàn số, bản quyền, lứa tuổi"] }.',
+        sortOrder: 999,
+        isActive: false,
+      },
+    });
+  }
+
   console.log('Seed completed successfully.');
 }
 

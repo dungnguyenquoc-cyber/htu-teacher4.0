@@ -11,14 +11,9 @@ export async function DELETE(
   if (!user) return apiError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập.');
 
   const { id } = await context.params;
-  const existing = await prisma.question.findFirst({
-    where: { id, ownerId: user.id, deletedAt: null },
-  });
-  if (!existing) return apiError(404, 'NOT_FOUND', 'Không tìm thấy câu hỏi.');
+  const existing = await prisma.designPackage.findFirst({ where: { id, ownerId: user.id } });
+  if (!existing) return apiError(404, 'NOT_FOUND', 'Không tìm thấy gói thiết kế.');
 
-  await prisma.question.update({
-    where: { id },
-    data: { deletedAt: new Date() },
-  });
+  await prisma.designPackage.delete({ where: { id } });
   return apiSuccess({ ok: true });
 }

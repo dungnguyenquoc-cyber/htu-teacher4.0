@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { ClientUser } from './HomeClient';
 import AdminPolicyManager from './AdminPolicyManager';
 import AdminPromptManager from './AdminPromptManager';
+import AdminDigitalMaterialsManager from './AdminDigitalMaterialsManager';
 
 type MenuKey =
   | 'dashboard'
@@ -17,6 +18,7 @@ type MenuKey =
   | 'modules'
   | 'templates'
   | 'catalogs'
+  | 'digital-materials'
   | 'audit-logs'
   | 'system';
 
@@ -30,6 +32,7 @@ const MENU_ITEMS: { key: MenuKey; label: string }[] = [
   { key: 'modules', label: 'Quản lý Module' },
   { key: 'templates', label: 'Mẫu biểu & Prompt' },
   { key: 'catalogs', label: 'Chính sách & Mã NLS/ATM' },
+  { key: 'digital-materials', label: 'Học liệu số' },
   { key: 'audit-logs', label: 'Nhật ký hệ thống' },
   { key: 'system', label: 'Cài đặt hệ thống' },
 ];
@@ -837,6 +840,11 @@ export default function AdminWorkspace({ user }: { user: ClientUser }) {
                 </div>
               )}
             </div>
+          )}
+
+          {/* 9b. DIGITAL MATERIALS & TOOLS */}
+          {activeMenu === 'digital-materials' && (
+            <AdminDigitalMaterialsManager onNotify={notify} />
           )}
 
           {/* 10. AUDIT LOGS */}
